@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🎬 Storyshort Studio</title>
+<style>
+:root{--bg:#0d0d14;--bg2:#14141e;--card:#1c1c28;--card2:#22222f;--border:#2c2c3e;--text:#eeeef8;--muted:#7878a0;--dev:#818cf8;--dev-bg:rgba(129,140,248,.12);--pre:#fbbf24;--pre-bg:rgba(251,191,36,.12);--prod:#f87171;--prod-bg:rgba(248,113,113,.12);--post:#34d399;--post-bg:rgba(52,211,153,.12);--high:#f87171;--mid:#fbbf24;--low:#34d399;--r:10px;--sh:0 4px 24px rgba(0,0,0,.4);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.app{display:flex;flex-direction:column;min-height:100vh;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:100;}
+.logo{font-size:1.1rem;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;margin-right:8px;white-space:nowrap;}
+nav{display:flex;gap:3px;flex-wrap:wrap;}
+.nav-btn{background:none;border:none;color:var(--muted);padding:6px 14px;border-radius:8px;font-size:.84rem;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.nav-btn:hover{color:var(--text);background:var(--card);}
+.nav-btn.active{color:var(--text);background:var(--card2);box-shadow:inset 0 0 0 1px var(--border);}
+.header-stats{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;}
+.hstat{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:4px 10px;font-size:.76rem;color:var(--muted);}
+.hstat b{color:var(--text);}
+.main{flex:1;padding:20px;max-width:1100px;width:100%;margin:0 auto;}
+.view{display:none;}.view.active{display:block;}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+.toolbar h2{font-size:1rem;font-weight:700;}
+.btn-primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:.84rem;font-weight:700;cursor:pointer;transition:opacity .15s;white-space:nowrap;}
+.btn-primary:hover{opacity:.85;}
+.btn-ghost{background:none;border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:6px 12px;font-size:.8rem;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-ghost:hover{color:var(--text);border-color:var(--muted);}
+.btn-sm{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 10px;font-size:.76rem;font-weight:600;cursor:pointer;}
+.btn-sm:hover{background:var(--border);}
+.btn-danger{background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.3);color:var(--high);border-radius:6px;padding:4px 10px;font-size:.76rem;font-weight:600;cursor:pointer;}
+.btn-danger:hover{background:rgba(248,113,113,.25);}
+.hidden{display:none!important;}
+
+/* ── PROJECT CARDS ── */
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+.project-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.project-card:hover{transform:translateY(-2px);box-shadow:var(--sh);}
+.card-band{height:4px;}
+.card-body{padding:16px;}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.card-title{font-size:.95rem;font-weight:700;margin-bottom:4px;}
+.card-meta{display:flex;gap:5px;flex-wrap:wrap;}
+.badge{font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.04em;}
+.badge-genre{background:var(--card2);color:var(--muted);}
+.badge-ep{background:rgba(129,140,248,.15);color:var(--dev);}
+.card-phase-label{font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;}
+.pipeline{display:flex;align-items:center;gap:0;margin:12px 0;}
+.pipe-step{flex:1;text-align:center;}
+.pipe-dot{width:26px;height:26px;border-radius:50%;margin:0 auto 3px;display:flex;align-items:center;justify-content:center;font-size:.75rem;border:2px solid var(--border);background:var(--card2);color:var(--muted);transition:all .2s;}
+.pipe-label{font-size:.6rem;color:var(--muted);font-weight:600;white-space:nowrap;}
+.pipe-step.done .pipe-dot{background:var(--border);color:var(--text);}
+.pipe-step.active .pipe-dot{border-color:currentColor;color:inherit;background:transparent;}
+.pipe-step.active .pipe-label{color:currentColor;}
+.pipe-step[data-ph="dev"]{color:var(--dev);}
+.pipe-step[data-ph="preprod"]{color:var(--pre);}
+.pipe-step[data-ph="prod"]{color:var(--prod);}
+.pipe-step[data-ph="post"]{color:var(--post);}
+.card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.card-footer .info{font-size:.75rem;color:var(--muted);}
+.card-footer .info b{color:var(--text);}
+.progress-bar{height:3px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:2px;transition:width .3s;}
+
+/* ── PROJECT DETAIL ── */
+.breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:16px;}
+.breadcrumb button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem;}
+.breadcrumb button:hover{color:var(--text);}
+.breadcrumb span{color:var(--border);}
+.breadcrumb h2{font-size:.95rem;font-weight:700;}
+.project-hero{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.project-hero h2{font-size:1.3rem;font-weight:800;margin-bottom:6px;}
+.meta-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.hero-stats{display:flex;gap:10px;flex-wrap:wrap;}
+.hero-stat{text-align:center;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 16px;}
+.hero-stat .num{font-size:1.3rem;font-weight:800;}
+.hero-stat .lbl{font-size:.68rem;color:var(--muted);font-weight:600;}
+
+/* Sub-tabs */
+.sub-tabs{display:flex;gap:3px;margin-bottom:16px;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:4px;}
+.sub-tab{flex:1;background:none;border:none;color:var(--muted);padding:7px 10px;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s;text-align:center;}
+.sub-tab:hover{color:var(--text);}
+.sub-tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.sub-view{display:none;}.sub-view.active{display:block;}
+
+/* Phase sections */
+.phase-section{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden;}
+.phase-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;transition:background .15s;gap:10px;}
+.phase-header:hover{background:var(--card2);}
+.phase-header-left{display:flex;align-items:center;gap:10px;}
+.phase-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0;}
+.phase-title{font-size:.9rem;font-weight:700;}
+.phase-sub{font-size:.72rem;color:var(--muted);}
+.phase-header-right{display:flex;align-items:center;gap:8px;}
+.phase-prog{font-size:.78rem;font-weight:700;}
+.phase-chevron{color:var(--muted);font-size:.8rem;transition:transform .2s;}
+.phase-chevron.open{transform:rotate(90deg);}
+.phase-body{padding:0 16px 12px;border-top:1px solid var(--border);}
+.phase-tasks{display:flex;flex-direction:column;gap:5px;padding-top:10px;}
+.phase-add{display:flex;gap:7px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);}
+.phase-add input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:.82rem;color:var(--text);outline:none;}
+.phase-add input:focus{border-color:var(--dev);}
+.phase-add .btn-add-task{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:6px 12px;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap;}
+.phase-dev .phase-icon{background:var(--dev-bg);color:var(--dev);}
+.phase-dev .phase-title{color:var(--dev);}
+.phase-dev .phase-prog{color:var(--dev);}
+.phase-preprod .phase-icon{background:var(--pre-bg);color:var(--pre);}
+.phase-preprod .phase-title{color:var(--pre);}
+.phase-preprod .phase-prog{color:var(--pre);}
+.phase-prod .phase-icon{background:var(--prod-bg);color:var(--prod);}
+.phase-prod .phase-title{color:var(--prod);}
+.phase-prod .phase-prog{color:var(--prod);}
+.phase-post .phase-icon{background:var(--post-bg);color:var(--post);}
+.phase-post .phase-title{color:var(--post);}
+.phase-post .phase-prog{color:var(--post);}
+.task-row{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:8px 10px;}
+.task-row.done{opacity:.5;}
+.task-row.done .tr-name{text-decoration:line-through;color:var(--muted);}
+.task-check{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.task-check:hover{border-color:white;}
+.task-check.checked{border-color:#34d399;background:#34d399;}
+.task-check.checked::after{content:'✓';color:#fff;font-size:9px;font-weight:800;}
+.tr-name{flex:1;font-size:.84rem;min-width:0;}
+.tr-tags{display:flex;gap:4px;flex-wrap:wrap;}
+.tr-tag{font-size:.65rem;font-weight:700;padding:2px 6px;border-radius:20px;white-space:nowrap;}
+.tr-resp-alex{background:rgba(99,102,241,.2);color:#a5b4fc;}
+.tr-resp-assoc{background:rgba(244,114,182,.2);color:#f9a8d4;}
+.tr-prio-haute{background:rgba(248,113,113,.15);color:var(--high);}
+.tr-prio-moyenne{background:rgba(251,191,36,.15);color:var(--mid);}
+.tr-prio-basse{background:rgba(52,211,153,.15);color:var(--low);}
+.tr-date{background:var(--card);color:var(--muted);border:1px solid var(--border);}
+.tr-date.overdue{background:rgba(248,113,113,.1);color:var(--high);}
+.tr-status select{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:2px 6px;font-size:.7rem;outline:none;cursor:pointer;}
+.tr-del{background:none;border:none;color:var(--border);cursor:pointer;font-size:.85rem;padding:2px;border-radius:4px;flex-shrink:0;}
+.tr-del:hover{color:var(--high);}
+
+/* ── ALL TASKS ── */
+.filters-bar{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.filters-bar select,.filters-bar input{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:5px 9px;font-size:.8rem;outline:none;}
+.filters-bar label{font-size:.72rem;color:var(--muted);font-weight:600;}
+.fgrp{display:flex;align-items:center;gap:5px;}
+.all-task-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-bottom:6px;transition:box-shadow .15s;}
+.all-task-item:hover{box-shadow:var(--sh);}
+.all-task-item.done{opacity:.45;}
+.all-task-item.done .ati-name{text-decoration:line-through;}
+.ati-check{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.ati-check:hover{border-color:white;}
+.ati-check.checked{border-color:#34d399;background:#34d399;}
+.ati-check.checked::after{content:'✓';color:#fff;font-size:10px;font-weight:800;}
+.ati-body{flex:1;min-width:0;}
+.ati-name{font-size:.88rem;font-weight:500;margin-bottom:3px;}
+.ati-meta{display:flex;gap:5px;flex-wrap:wrap;}
+.phase-pill{font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.04em;}
+.ph-pill-dev{background:var(--dev-bg);color:var(--dev);}
+.ph-pill-preprod{background:var(--pre-bg);color:var(--pre);}
+.ph-pill-prod{background:var(--prod-bg);color:var(--prod);}
+.ph-pill-post{background:var(--post-bg);color:var(--post);}
+.proj-pill{font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--card2);color:var(--muted);border-left:2px solid transparent;}
+.ati-status select{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 7px;font-size:.72rem;outline:none;cursor:pointer;}
+.ati-del{background:none;border:none;color:var(--border);cursor:pointer;font-size:.85rem;padding:3px;border-radius:4px;flex-shrink:0;}
+.ati-del:hover{color:var(--high);}
+
+/* ── ANNUAIRES ── */
+.ann-tabs{display:flex;gap:4px;margin-bottom:16px;}
+.ann-tab{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:7px 16px;font-size:.84rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.ann-tab:hover{color:var(--text);}
+.ann-tab.active{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-color:transparent;}
+.ann-view{display:none;}.ann-view.active{display:block;}
+.db-search{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-size:.84rem;outline:none;width:220px;}
+.db-search:focus{border-color:var(--dev);}
+.db-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px;}
+.db-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;transition:box-shadow .15s;}
+.db-card:hover{box-shadow:var(--sh);}
+.db-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.db-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;font-weight:700;}
+.db-name{font-size:.92rem;font-weight:700;margin-bottom:2px;}
+.db-role{font-size:.75rem;color:var(--muted);}
+.db-card-actions{display:flex;gap:5px;}
+.db-card-body{display:flex;flex-direction:column;gap:5px;}
+.db-info{display:flex;align-items:center;gap:7px;font-size:.78rem;color:var(--muted);}
+.db-info span{color:var(--text);}
+.db-notes{font-size:.74rem;color:var(--muted);font-style:italic;margin-top:4px;border-top:1px solid var(--border);padding-top:6px;}
+
+/* ── BUDGET ── */
+.budget-header{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+.budget-stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 20px;flex:1;min-width:150px;}
+.budget-stat .bs-label{font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+.budget-stat .bs-val{font-size:1.5rem;font-weight:800;}
+.budget-stat .bs-sub{font-size:.72rem;color:var(--muted);margin-top:2px;}
+.budget-table{width:100%;border-collapse:collapse;font-size:.84rem;}
+.budget-table th{background:var(--card2);color:var(--muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.budget-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.budget-table tr:hover td{background:var(--card2);}
+.budget-table tr:last-child td{border-bottom:none;}
+.budget-section{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px;}
+.budget-cat-header{background:var(--card2);padding:8px 12px;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;justify-content:space-between;}
+.budget-input{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:4px 8px;font-size:.82rem;width:100%;outline:none;}
+.budget-input:focus{border-color:var(--dev);}
+.diff-pos{color:var(--low);}
+.diff-neg{color:var(--high);}
+.budget-total-row td{font-weight:700;border-top:2px solid var(--border);}
+
+/* ── CALL SHEET ── */
+.cs-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.cs-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;cursor:pointer;transition:box-shadow .15s;}
+.cs-card:hover{box-shadow:var(--sh);}
+.cs-card-title{font-size:.92rem;font-weight:700;}
+.cs-card-meta{font-size:.76rem;color:var(--muted);margin-top:3px;}
+.cs-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:600px){.cs-form-grid{grid-template-columns:1fr;}}
+.cs-scenes{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:12px;}
+.cs-scenes h4{font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em;}
+.cs-scene-row{display:flex;gap:7px;align-items:center;margin-bottom:6px;}
+.cs-scene-row input,.cs-scene-row select{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px;font-size:.8rem;outline:none;}
+.cs-conv-row{display:flex;gap:7px;align-items:center;margin-bottom:6px;flex-wrap:wrap;}
+.cs-conv-row select,.cs-conv-row input{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px;font-size:.8rem;outline:none;}
+
+/* ── PLAN DE TRAVAIL ── */
+.pdt-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+.pdt-table th{background:var(--card2);color:var(--muted);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+.pdt-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.pdt-table tr:hover td{background:rgba(255,255,255,.02);}
+.pdt-day-badge{display:inline-block;font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+.pdt-ie{font-size:.68rem;font-weight:700;padding:2px 6px;border-radius:4px;}
+.pdt-int{background:rgba(99,102,241,.15);color:var(--dev);}
+.pdt-ext{background:rgba(52,211,153,.15);color:var(--post);}
+.pdt-jn{font-size:.68rem;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(251,191,36,.12);color:var(--pre);}
+.pdt-add-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:10px;background:var(--card2);border-top:1px dashed var(--border);}
+.pdt-add-row input,.pdt-add-row select{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px;font-size:.8rem;outline:none;}
+.pdt-section{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:12px;}
+.pdt-section-header{background:var(--card2);padding:10px 14px;font-size:.82rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;width:100%;max-width:560px;box-shadow:var(--sh);max-height:90vh;overflow-y:auto;}
+.modal-wide{max-width:700px;}
+.modal h3{font-size:1rem;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+.mform{display:flex;flex-direction:column;gap:12px;}
+.mfield{display:flex;flex-direction:column;gap:4px;}
+.mfield label{font-size:.72rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+.mfield input,.mfield select,.mfield textarea{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 11px;font-size:.88rem;outline:none;width:100%;}
+.mfield input:focus,.mfield select:focus,.mfield textarea:focus{border-color:var(--dev);}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.color-swatches{display:flex;gap:7px;flex-wrap:wrap;}
+.swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:transform .15s;}
+.swatch:hover{transform:scale(1.15);}
+.swatch.sel{border-color:white;}
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
+.btn-cancel{background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:8px 16px;font-size:.84rem;font-weight:600;cursor:pointer;}
+.btn-cancel:hover{color:var(--text);}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-state .icon{font-size:2.5rem;margin-bottom:10px;}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+
+/* ── SCRIPT ── */
+.script-layout{display:grid;grid-template-columns:280px 1fr;gap:14px;align-items:start;}
+@media(max-width:750px){.script-layout{grid-template-columns:1fr;}}
+.script-sidebar{display:flex;flex-direction:column;gap:8px;}
+.script-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;transition:box-shadow .15s;}
+.script-item:hover{box-shadow:var(--sh);}
+.script-item.active{border-color:var(--dev);box-shadow:0 0 0 1px var(--dev);}
+.script-item-title{font-size:.88rem;font-weight:700;margin-bottom:2px;}
+.script-item-meta{font-size:.72rem;color:var(--muted);}
+.script-editor-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.script-editor-toolbar{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--card2);}
+.script-editor-title{font-size:.85rem;font-weight:700;}
+.script-textarea{width:100%;background:var(--bg2);border:none;color:var(--text);font-family:'Courier New',monospace;font-size:.88rem;line-height:1.8;padding:20px;resize:vertical;min-height:420px;outline:none;tab-size:4;}
+.script-textarea::placeholder{color:var(--muted);}
+.script-empty{text-align:center;padding:40px 20px;color:var(--muted);}
+
+/* ── ACCESSORIES ── */
+.acc-table{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:8px;}
+.acc-table th{background:var(--card2);color:var(--muted);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.acc-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.acc-table tr:hover td{background:rgba(255,255,255,.02);}
+.acc-check-cell{text-align:center;width:40px;}
+.acc-check{width:17px;height:17px;border-radius:4px;border:2px solid var(--border);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s;}
+.acc-check:hover{border-color:var(--post);}
+.acc-check.done{background:var(--post);border-color:var(--post);}
+.acc-check.done::after{content:'✓';color:#000;font-size:10px;font-weight:800;}
+.acc-input{background:transparent;border:none;color:var(--text);font-size:.82rem;width:100%;outline:none;padding:0;}
+.acc-input:focus{background:var(--card2);border-radius:4px;padding:2px 6px;}
+.acc-badge{font-size:.68rem;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--pre-bg);color:var(--pre);white-space:nowrap;}
+.script-analyze-btn{background:linear-gradient(135deg,var(--dev),#6366f1);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.script-analyze-btn:hover{opacity:.85;}
+.analyze-result{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:12px;}
+.analyze-result h4{font-size:.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo"><span>🎬</span> Storyshort Studio</div>
+  <nav>
+    <button class="nav-btn active" id="nav-dashboard" onclick="showMain('dashboard')">🎬 Projets</button>
+    <button class="nav-btn" id="nav-tasks" onclick="showMain('tasks')">📋 Tâches</button>
+    <button class="nav-btn" id="nav-annuaires" onclick="showMain('annuaires')">👥 Annuaires</button>
+  </nav>
+  <div class="header-stats">
+    <div class="hstat">Projets : <b id="hs-proj">0</b></div>
+    <div class="hstat">Tâches ouvertes : <b id="hs-open">0</b></div>
+    <div class="hstat">Terminées : <b id="hs-done">0</b></div>
+  </div>
+</header>
+
+<div class="main">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="view-dashboard" class="view active">
+  <div class="toolbar">
+    <h2>🎬 Projets en production</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn-ghost" onclick="loadCompleteDemo()" title="Charge un projet exemple complet de A à Z">🎓 Voir exemple complet A→Z</button>
+      <button class="btn-primary" onclick="openModal('addProject')">+ Nouveau projet</button>
+    </div>
+  </div>
+  <div id="projects-grid" class="projects-grid"></div>
+</div>
+
+<!-- ═══ PROJECT DETAIL ═══ -->
+<div id="view-project" class="view">
+  <div class="breadcrumb">
+    <button onclick="showMain('dashboard')">← Projets</button>
+    <span>/</span><h2 id="proj-detail-title">—</h2>
+  </div>
+  <div id="project-hero-el"></div>
+  <div class="sub-tabs">
+    <button class="sub-tab active" id="stab-pipeline" onclick="showSub('pipeline')">📋 Pipeline</button>
+    <button class="sub-tab" id="stab-budget" onclick="showSub('budget')">💰 Budget</button>
+    <button class="sub-tab" id="stab-callsheet" onclick="showSub('callsheet')">📄 Call Sheets</button>
+    <button class="sub-tab" id="stab-plantravail" onclick="showSub('plantravail')">📅 Plan de Travail</button>
+    <button class="sub-tab" id="stab-script" onclick="showSub('script')">✍️ Scripts</button>
+  </div>
+  <div id="sub-pipeline" class="sub-view active"><div id="project-phases-el"></div></div>
+  <div id="sub-budget" class="sub-view"><div id="budget-el"></div></div>
+  <div id="sub-callsheet" class="sub-view"><div id="callsheet-el"></div></div>
+  <div id="sub-plantravail" class="sub-view"><div id="plantravail-el"></div></div>
+  <div id="sub-script" class="sub-view"><div id="script-el"></div></div>
+</div>
+
+<!-- ═══ ALL TASKS ═══ -->
+<div id="view-tasks" class="view">
+  <div class="toolbar"><h2>📋 Toutes les tâches</h2></div>
+  <div class="filters-bar">
+    <div class="fgrp"><label>Projet</label><select id="ft-proj" onchange="renderAllTasks()"><option value="">Tous</option></select></div>
+    <div class="fgrp"><label>Phase</label>
+      <select id="ft-phase" onchange="renderAllTasks()">
+        <option value="">Toutes</option>
+        <option value="dev">Développement</option><option value="preprod">Pré-production</option>
+        <option value="prod">Tournage</option><option value="post">Post-prod & Diffusion</option>
+      </select>
+    </div>
+    <div class="fgrp"><label>Responsable</label>
+      <select id="ft-resp" onchange="renderAllTasks()">
+        <option value="">Tous</option><option value="Alex">Alex</option><option value="Adrien">Adrien</option>
+      </select>
+    </div>
+    <div class="fgrp"><label>Statut</label>
+      <select id="ft-status" onchange="renderAllTasks()">
+        <option value="">Tous</option><option value="À faire">À faire</option>
+        <option value="En cours">En cours</option><option value="Terminée">Terminée</option>
+      </select>
+    </div>
+    <button class="btn-ghost" style="margin-left:auto" onclick="clearATFilters()">✕ Effacer</button>
+  </div>
+  <div id="all-tasks-container"></div>
+</div>
+
+<!-- ═══ ANNUAIRES ═══ -->
+<div id="view-annuaires" class="view">
+  <div class="toolbar"><h2>👥 Annuaires</h2></div>
+  <div class="ann-tabs">
+    <button class="ann-tab active" id="atab-tech" onclick="showAnn('tech')">🎛️ Techniciens</button>
+    <button class="ann-tab" id="atab-comedians" onclick="showAnn('comedians')">🎭 Comédiens</button>
+    <button class="ann-tab" id="atab-locations" onclick="showAnn('locations')">📍 Lieux</button>
+  </div>
+
+  <div id="ann-tech" class="ann-view active">
+    <div class="toolbar" style="margin-bottom:10px">
+      <input class="db-search" type="text" id="search-tech" placeholder="🔍 Rechercher…" oninput="renderAnn('tech')"/>
+      <button class="btn-primary" onclick="openModal('addTech')">+ Ajouter technicien</button>
+    </div>
+    <div id="grid-tech" class="db-grid"></div>
+  </div>
+
+  <div id="ann-comedians" class="ann-view">
+    <div class="toolbar" style="margin-bottom:10px">
+      <input class="db-search" type="text" id="search-com" placeholder="🔍 Rechercher…" oninput="renderAnn('comedians')"/>
+      <button class="btn-primary" onclick="openModal('addComedian')">+ Ajouter comédien</button>
+    </div>
+    <div id="grid-com" class="db-grid"></div>
+  </div>
+
+  <div id="ann-locations" class="ann-view">
+    <div class="toolbar" style="margin-bottom:10px">
+      <input class="db-search" type="text" id="search-loc" placeholder="🔍 Rechercher…" oninput="renderAnn('locations')"/>
+      <button class="btn-primary" onclick="openModal('addLocation')">+ Ajouter lieu</button>
+    </div>
+    <div id="grid-loc" class="db-grid"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══ MODAL ═══ -->
+<div id="overlay" class="overlay hidden" onclick="if(event.target.id==='overlay')closeModal()">
+  <div class="modal" id="modal-box"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const COLORS=['#6366f1','#f59e0b','#ef4444','#10b981','#3b82f6','#ec4899','#8b5cf6','#14b8a6'];
+let selColor=COLORS[0];
+const PHASES=[
+  {id:'dev',icon:'📝',label:'Développement',short:'Dév.'},
+  {id:'preprod',icon:'🎬',label:'Pré-production',short:'Pré-prod'},
+  {id:'prod',icon:'🎥',label:'Tournage',short:'Tournage'},
+  {id:'post',icon:'✂️',label:'Post-prod & Diffusion',short:'Post-prod'},
+];
+const TEMPLATES={
+  dev:[
+    {name:'Rédiger le pitch / concept',resp:'Alex',prio:'Haute'},
+    {name:'Écrire le synopsis',resp:'Alex',prio:'Haute'},
+    {name:'Écrire les scripts',resp:'Alex',prio:'Haute'},
+    {name:'Révision & validation script',resp:'Adrien',prio:'Haute'},
+    {name:'Créer le moodboard visuel',resp:'Alex',prio:'Moyenne'},
+  ],
+  preprod:[
+    {name:'Casting (acteurs principaux)',resp:'Adrien',prio:'Haute'},
+    {name:'Scouting des décors',resp:'Alex',prio:'Haute'},
+    {name:'Établir le planning tournage',resp:'Adrien',prio:'Haute'},
+    {name:'Préparer & vérifier le budget',resp:'Adrien',prio:'Haute'},
+    {name:'Check matériel (caméra, son, lumière)',resp:'Alex',prio:'Haute'},
+    {name:'Réunion préparation équipe',resp:'Alex',prio:'Moyenne'},
+  ],
+  prod:[
+    {name:'Tournage Jour 1',resp:'Alex',prio:'Haute'},
+    {name:'Vérification des rushes J1',resp:'Adrien',prio:'Haute'},
+    {name:'Tournage Jour 2',resp:'Alex',prio:'Haute'},
+    {name:'Vérification des rushes J2',resp:'Adrien',prio:'Haute'},
+    {name:'Export & sauvegarde des rushes',resp:'Alex',prio:'Haute'},
+    {name:'Débriefing tournage',resp:'Adrien',prio:'Moyenne'},
+  ],
+  post:[
+    {name:'Import & tri des rushes',resp:'Alex',prio:'Haute'},
+    {name:'Montage rough cut',resp:'Alex',prio:'Haute'},
+    {name:'Validation montage',resp:'Adrien',prio:'Haute'},
+    {name:'Montage final',resp:'Alex',prio:'Haute'},
+    {name:'Color grading',resp:'Alex',prio:'Moyenne'},
+    {name:'Sound design / musique',resp:'Alex',prio:'Moyenne'},
+    {name:'Sous-titres',resp:'Adrien',prio:'Moyenne'},
+    {name:'Export final (tous formats)',resp:'Alex',prio:'Haute'},
+    {name:'Miniatures & visuels',resp:'Adrien',prio:'Moyenne'},
+    {name:'Captions & hashtags',resp:'Adrien',prio:'Basse'},
+    {name:'Publication TikTok / Reels / Shorts',resp:'Adrien',prio:'Haute'},
+    {name:'Analyse des performances',resp:'Alex',prio:'Basse'},
+  ],
+};
+const BUDGET_CATS=['Équipe technique','Casting','Décors & Lieux','Matériel','Transport','Post-production','Divers'];
+
+function ld(k){try{return JSON.parse(localStorage.getItem('md-'+k)||'[]');}catch{return[];}}
+function sv(){
+  localStorage.setItem('md-projects',JSON.stringify(projects));
+  localStorage.setItem('md-tasks',JSON.stringify(tasks));
+  localStorage.setItem('md-tech',JSON.stringify(technicians));
+  localStorage.setItem('md-comedians',JSON.stringify(comedians));
+  localStorage.setItem('md-locations',JSON.stringify(locations));
+  localStorage.setItem('md-budgets',JSON.stringify(budgets));
+  localStorage.setItem('md-callsheets',JSON.stringify(callsheets));
+  localStorage.setItem('md-plantravail',JSON.stringify(planTravail));
+  localStorage.setItem('md-scripts',JSON.stringify(scripts));
+  localStorage.setItem('md-accessories',JSON.stringify(accessories));
+}
+let projects=ld('projects'),tasks=ld('tasks'),technicians=ld('tech'),
+    comedians=ld('comedians'),locations=ld('locations'),budgets=ld('budgets'),
+    callsheets=ld('callsheets'),planTravail=ld('plantravail'),
+    scripts=ld('scripts'),accessories=ld('accessories');
+let currentView='dashboard',currentProjectId=null,currentSub='pipeline',currentAnn='tech',openPhases={};
+let editingId=null;
+
+// ══════════════════════════════════════════════
+// ROUTING
+// ══════════════════════════════════════════════
+function showMain(v){
+  currentView=v;
+  ['dashboard','project','tasks','annuaires'].forEach(id=>{
+    document.getElementById('view-'+id).classList.toggle('active',id===v);
+    const nb=document.getElementById('nav-'+id);
+    if(nb)nb.classList.toggle('active',id===v||(v==='project'&&id==='dashboard'));
+  });
+  if(v==='tasks')renderAllTasks();
+  if(v==='dashboard')renderDashboard();
+  if(v==='annuaires')renderAnn(currentAnn);
+  updateStats();
+}
+function showSub(s){
+  currentSub=s;
+  ['pipeline','budget','callsheet','plantravail','script'].forEach(id=>{
+    document.getElementById('sub-'+id).classList.toggle('active',id===s);
+    document.getElementById('stab-'+id).classList.toggle('active',id===s);
+  });
+  if(s==='budget')renderBudget();
+  if(s==='callsheet')renderCallSheets();
+  if(s==='plantravail')renderPlanTravail();
+  if(s==='script')renderScript();
+}
+function showAnn(a){
+  currentAnn=a;
+  ['tech','comedians','locations'].forEach(id=>{
+    document.getElementById('ann-'+id).classList.toggle('active',id===a);
+    document.getElementById('atab-'+id).classList.toggle('active',id===a);
+  });
+  renderAnn(a);
+}
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+function uid(){return Date.now()+Math.floor(Math.random()*1e6);}
+function fmt(ds){if(!ds)return null;const d=new Date(ds+'T00:00:00');return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});}
+function isOD(ds){if(!ds)return false;return new Date(ds)<new Date(new Date().toDateString());}
+function fmtMoney(n){return(+n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0});}
+function phClass(ph){return{dev:'phase-dev',preprod:'phase-preprod',prod:'phase-prod',post:'phase-post'}[ph]||'';}
+function phPill(ph){return{dev:'ph-pill-dev',preprod:'ph-pill-preprod',prod:'ph-pill-prod',post:'ph-pill-post'}[ph]||'';}
+function phLabel(ph){return PHASES.find(p=>p.id===ph)?.label||ph;}
+function phShort(ph){return PHASES.find(p=>p.id===ph)?.short||ph;}
+function phIcon(ph){return PHASES.find(p=>p.id===ph)?.icon||'';}
+function phaseTasks(pid,ph){return tasks.filter(t=>t.projectId===pid&&t.phase===ph);}
+function phaseProgress(pid,ph){const ts=phaseTasks(pid,ph);if(!ts.length)return 0;return Math.round(ts.filter(t=>t.done).length/ts.length*100);}
+function projectProgress(pid){const ts=tasks.filter(t=>t.projectId===pid);if(!ts.length)return 0;return Math.round(ts.filter(t=>t.done).length/ts.length*100);}
+function currentPhase(pid){for(const ph of PHASES){const ts=phaseTasks(pid,ph.id);if(ts.length&&ts.some(t=>!t.done))return ph.id;}return'post';}
+function nextDeadline(pid){return tasks.filter(t=>t.projectId===pid&&!t.done&&t.date).sort((a,b)=>new Date(a.date)-new Date(b.date))[0]?.date||null;}
+function updateStats(){
+  document.getElementById('hs-proj').textContent=projects.length;
+  document.getElementById('hs-open').textContent=tasks.filter(t=>!t.done).length;
+  document.getElementById('hs-done').textContent=tasks.filter(t=>t.done).length;
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+function renderDashboard(){
+  const el=document.getElementById('projects-grid');
+  if(!projects.length){el.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><div class="icon">🎬</div><p>Aucun projet — cliquez sur "+ Nouveau projet" !</p></div>`;return;}
+  el.innerHTML=projects.map(p=>{
+    const prog=projectProgress(p.id),cp=currentPhase(p.id);
+    const tot=tasks.filter(t=>t.projectId===p.id).length,done=tasks.filter(t=>t.projectId===p.id&&t.done).length;
+    const phColor={dev:'var(--dev)',preprod:'var(--pre)',prod:'var(--prod)',post:'var(--post)'}[cp];
+    const cpObj=PHASES.find(ph=>ph.id===cp);
+    const pipeHtml=PHASES.map(ph=>{
+      const pp=phaseProgress(p.id,ph.id);
+      let cls=pp===100?'done':(ph.id===cp?'active':'');
+      return`<div class="pipe-step ${cls}" data-ph="${ph.id}"><div class="pipe-dot">${cls==='done'?'✓':ph.icon}</div><div class="pipe-label">${ph.short}</div></div>`;
+    }).join('');
+    const nd=nextDeadline(p.id);
+    return`<div class="project-card" onclick="openProject(${p.id})">
+      <div class="card-band" style="background:${p.color}"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div><div class="card-title">${p.title}</div>
+            <div class="card-meta"><span class="badge badge-genre">${p.genre}</span><span class="badge badge-ep">${p.episodes} ép.</span></div>
+          </div>
+          <div class="card-phase-label" style="background:${phColor}22;color:${phColor}">${cpObj?.icon} ${cpObj?.short}</div>
+        </div>
+        <div class="pipeline">${pipeHtml}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${prog}%;background:${p.color}"></div></div>
+        <div class="card-footer">
+          <div class="info"><b>${tot-done}</b> tâche${tot-done!==1?'s':''} restante${tot-done!==1?'s':''}
+            ${nd?` · <b style="color:${isOD(nd)?'var(--high)':'inherit'}">${fmt(nd)}</b>`:''}
+          </div>
+          <span style="font-size:.72rem;color:var(--muted)">${p.resp}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// PROJECT DETAIL
+// ══════════════════════════════════════════════
+function openProject(id){
+  currentProjectId=id;
+  const p=projects.find(x=>x.id===id);
+  document.getElementById('proj-detail-title').textContent=p.title;
+  const prog=projectProgress(id),tot=tasks.filter(t=>t.projectId===id).length,done=tasks.filter(t=>t.projectId===id&&t.done).length;
+  document.getElementById('project-hero-el').innerHTML=`
+    <div class="project-hero">
+      <div><h2 style="border-left:4px solid ${p.color};padding-left:12px">${p.title}</h2>
+        <div class="meta-row" style="margin-top:8px">
+          <span class="badge badge-genre">${p.genre}</span>
+          <span class="badge badge-ep">${p.episodes} épisode${p.episodes>1?'s':''}</span>
+          ${p.shootingDate?`<span class="badge" style="background:var(--card2);color:var(--muted)">📅 ${fmt(p.shootingDate)}</span>`:''}
+          <span class="badge" style="background:rgba(99,102,241,.15);color:#a5b4fc">👤 ${p.resp}</span>
+          <button class="btn-danger" style="margin-left:8px" onclick="deleteProject(${p.id})">🗑 Supprimer</button>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num" style="color:${p.color}">${prog}%</div><div class="lbl">Progression</div></div>
+        <div class="hero-stat"><div class="num">${done}/${tot}</div><div class="lbl">Tâches</div></div>
+      </div>
+    </div>`;
+  showSub('pipeline');
+  showMain('project');
+  renderPhases();
+}
+function deleteProject(id){
+  if(!confirm('Supprimer ce projet et toutes ses données ?'))return;
+  projects=projects.filter(p=>p.id!==id);
+  tasks=tasks.filter(t=>t.projectId!==id);
+  budgets=budgets.filter(b=>b.projectId!==id);
+  callsheets=callsheets.filter(c=>c.projectId!==id);
+  planTravail=planTravail.filter(s=>s.projectId!==id);
+  sv();showMain('dashboard');renderDashboard();updateStats();
+}
+function renderPhases(){
+  const pid=currentProjectId;
+  document.getElementById('project-phases-el').innerHTML=PHASES.map(ph=>{
+    const ts=phaseTasks(pid,ph.id),done=ts.filter(t=>t.done).length;
+    const isOpen=openPhases[pid+'_'+ph.id]!==false;
+    const pp=ts.length?Math.round(done/ts.length*100):0;
+    const rows=ts.map(t=>renderTaskRow(t)).join('');
+    return`<div class="phase-section ${phClass(ph.id)}">
+      <div class="phase-header" onclick="togglePhase('${ph.id}')">
+        <div class="phase-header-left">
+          <div class="phase-icon">${ph.icon}</div>
+          <div><div class="phase-title">${ph.label}</div><div class="phase-sub">${done}/${ts.length} terminée${ts.length!==1?'s':''}</div></div>
+        </div>
+        <div class="phase-header-right">
+          <div class="phase-prog">${pp}%</div>
+          <div class="phase-chevron ${isOpen?'open':''}" id="chev-${ph.id}">▶</div>
+        </div>
+      </div>
+      <div class="phase-body ${isOpen?'':'hidden'}" id="phasebody-${ph.id}">
+        <div class="phase-tasks" id="ptasks-${ph.id}">
+          ${rows||'<div style="color:var(--muted);font-size:.8rem;padding:4px 0">Aucune tâche.</div>'}
+        </div>
+        <div class="phase-add">
+          <input type="text" id="newtask-${ph.id}" placeholder="Nouvelle tâche…" onkeydown="if(event.key==='Enter')addTaskToPhase('${ph.id}')"/>
+          <button class="btn-add-task" onclick="addTaskToPhase('${ph.id}')">+ Ajouter</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderTaskRow(t){
+  const od=isOD(t.date)&&!t.done;
+  return`<div class="task-row ${t.done?'done':''}" id="trow-${t.id}">
+    <div class="task-check ${t.done?'checked':''}" onclick="toggleTask(${t.id})"></div>
+    <div class="tr-name">${t.name}</div>
+    <div class="tr-tags">
+      <span class="tr-tag ${t.resp==='Alex'?'tr-resp-alex':'tr-resp-assoc'}">${t.resp}</span>
+      <span class="tr-tag tr-prio-${t.prio.toLowerCase()}">${t.prio}</span>
+      ${t.date?`<span class="tr-tag tr-date ${od?'overdue':''}">${od?'⚠ ':''}${fmt(t.date)}</span>`:''}
+    </div>
+    <div class="tr-status"><select onchange="changeTaskStatus(${t.id},this.value)">
+      <option ${t.status==='À faire'?'selected':''}>À faire</option>
+      <option ${t.status==='En cours'?'selected':''}>En cours</option>
+      <option ${t.status==='Terminée'?'selected':''}>Terminée</option>
+    </select></div>
+    <button class="tr-del" onclick="deleteTask(${t.id})">✕</button>
+  </div>`;
+}
+function togglePhase(phId){
+  const key=currentProjectId+'_'+phId;
+  openPhases[key]=openPhases[key]===false?true:false;
+  document.getElementById('phasebody-'+phId).classList.toggle('hidden',openPhases[key]===false);
+  document.getElementById('chev-'+phId).classList.toggle('open',openPhases[key]!==false);
+}
+function addTaskToPhase(phId){
+  const inp=document.getElementById('newtask-'+phId);
+  const name=inp.value.trim();if(!name){inp.focus();return;}
+  tasks.push({id:uid(),projectId:currentProjectId,name,phase:phId,resp:'Alex',prio:'Moyenne',date:'',status:'À faire',done:false});
+  sv();inp.value='';renderPhases();updateStats();
+}
+function toggleTask(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  t.done=!t.done;t.status=t.done?'Terminée':'À faire';
+  sv();
+  if(currentView==='project')renderPhases();
+  else renderAllTasks();
+  updateStats();renderDashboard();
+}
+function changeTaskStatus(id,val){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  t.status=val;t.done=val==='Terminée';sv();
+  if(currentView==='project')renderPhases();else renderAllTasks();
+  updateStats();
+}
+function deleteTask(id){
+  tasks=tasks.filter(t=>t.id!==id);sv();
+  if(currentView==='project')renderPhases();else renderAllTasks();
+  updateStats();renderDashboard();
+}
+
+// ══════════════════════════════════════════════
+// ALL TASKS
+// ══════════════════════════════════════════════
+function clearATFilters(){['ft-proj','ft-phase','ft-resp','ft-status'].forEach(id=>document.getElementById(id).value='');renderAllTasks();}
+function renderAllTasks(){
+  const ps=document.getElementById('ft-proj');const cur=ps.value;
+  ps.innerHTML='<option value="">Tous</option>'+projects.map(p=>`<option value="${p.id}"${p.id==cur?' selected':''}>${p.title}</option>`).join('');
+  const fP=ps.value,fPh=document.getElementById('ft-phase').value,fR=document.getElementById('ft-resp').value,fS=document.getElementById('ft-status').value;
+  let f=tasks.filter(t=>(!fP||t.projectId==fP)&&(!fPh||t.phase===fPh)&&(!fR||t.resp===fR)&&(!fS||t.status===fS));
+  const phO={dev:0,preprod:1,prod:2,post:3};
+  f.sort((a,b)=>a.done!==b.done?a.done?1:-1:phO[a.phase]-phO[b.phase]||((a.date&&b.date)?new Date(a.date)-new Date(b.date):0));
+  const el=document.getElementById('all-tasks-container');
+  if(!f.length){el.innerHTML='<div class="empty-state"><div class="icon">📋</div><p>Aucune tâche trouvée.</p></div>';return;}
+  el.innerHTML=f.map(t=>{
+    const proj=projects.find(p=>p.id===t.projectId),od=isOD(t.date)&&!t.done;
+    return`<div class="all-task-item ${t.done?'done':''}">
+      <div class="ati-check ${t.done?'checked':''}" onclick="toggleTask(${t.id})"></div>
+      <div class="ati-body">
+        <div class="ati-name">${t.name}</div>
+        <div class="ati-meta">
+          ${proj?`<span class="proj-pill" style="border-left-color:${proj.color};cursor:pointer" onclick="openProject(${proj.id})">${proj.title}</span>`:''}
+          <span class="phase-pill ${phPill(t.phase)}">${phIcon(t.phase)} ${phShort(t.phase)}</span>
+          <span class="tr-tag ${t.resp==='Alex'?'tr-resp-alex':'tr-resp-assoc'}">${t.resp}</span>
+          <span class="tr-tag tr-prio-${t.prio.toLowerCase()}">${t.prio}</span>
+          ${t.date?`<span class="tr-tag tr-date ${od?'overdue':''}">${od?'⚠ ':''}${fmt(t.date)}</span>`:''}
+        </div>
+      </div>
+      <div class="ati-status"><select onchange="changeTaskStatus(${t.id},this.value)">
+        <option ${t.status==='À faire'?'selected':''}>À faire</option>
+        <option ${t.status==='En cours'?'selected':''}>En cours</option>
+        <option ${t.status==='Terminée'?'selected':''}>Terminée</option>
+      </select></div>
+      <button class="ati-del" onclick="deleteTask(${t.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// ANNUAIRES
+// ══════════════════════════════════════════════
+const ANN_COLORS=['#6366f1','#f59e0b','#ef4444','#10b981','#3b82f6','#ec4899','#8b5cf6','#14b8a6','#f97316','#06b6d4'];
+function annColor(name){const sum=[...name].reduce((a,c)=>a+c.charCodeAt(0),0);return ANN_COLORS[sum%ANN_COLORS.length];}
+function initials(nom,prenom){return((prenom?.[0]||'')+(nom?.[0]||'')).toUpperCase()||'?';}
+
+function renderAnn(type){
+  if(type==='tech')renderTech();
+  else if(type==='comedians')renderComedians();
+  else renderLocations();
+}
+function renderTech(){
+  const q=(document.getElementById('search-tech')?.value||'').toLowerCase();
+  const data=technicians.filter(x=>!q||(x.nom+x.prenom+x.poste).toLowerCase().includes(q));
+  const el=document.getElementById('grid-tech');
+  if(!data.length){el.innerHTML='<div class="empty-state"><div class="icon">🎛️</div><p>Aucun technicien.</p></div>';return;}
+  el.innerHTML=data.map(t=>`<div class="db-card">
+    <div class="db-card-top">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="db-avatar" style="background:${annColor(t.nom)}22;color:${annColor(t.nom)}">${initials(t.nom,t.prenom)}</div>
+        <div><div class="db-name">${t.prenom} ${t.nom}</div><div class="db-role">${t.poste}</div></div>
+      </div>
+      <div class="db-card-actions">
+        <button class="btn-sm" onclick="openModal('editTech',${t.id})">✏️</button>
+        <button class="btn-danger" onclick="deletePerson('tech',${t.id})">🗑</button>
+      </div>
+    </div>
+    <div class="db-card-body">
+      ${t.tel?`<div class="db-info">📞 <span>${t.tel}</span></div>`:''}
+      ${t.email?`<div class="db-info">✉️ <span>${t.email}</span></div>`:''}
+      ${t.tarif?`<div class="db-info">💶 <span>${t.tarif} €/jour</span></div>`:''}
+      ${t.notes?`<div class="db-notes">${t.notes}</div>`:''}
+    </div>
+  </div>`).join('');
+}
+function renderComedians(){
+  const q=(document.getElementById('search-com')?.value||'').toLowerCase();
+  const data=comedians.filter(x=>!q||(x.nom+x.prenom+x.roleType).toLowerCase().includes(q));
+  const el=document.getElementById('grid-com');
+  if(!data.length){el.innerHTML='<div class="empty-state"><div class="icon">🎭</div><p>Aucun comédien.</p></div>';return;}
+  el.innerHTML=data.map(c=>`<div class="db-card">
+    <div class="db-card-top">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="db-avatar" style="background:${annColor(c.nom+'c')}22;color:${annColor(c.nom+'c')}">${initials(c.nom,c.prenom)}</div>
+        <div><div class="db-name">${c.prenom} ${c.nom}</div><div class="db-role">${c.roleType}</div></div>
+      </div>
+      <div class="db-card-actions">
+        <button class="btn-sm" onclick="openModal('editComedian',${c.id})">✏️</button>
+        <button class="btn-danger" onclick="deletePerson('comedians',${c.id})">🗑</button>
+      </div>
+    </div>
+    <div class="db-card-body">
+      ${c.tel?`<div class="db-info">📞 <span>${c.tel}</span></div>`:''}
+      ${c.email?`<div class="db-info">✉️ <span>${c.email}</span></div>`:''}
+      ${c.agent?`<div class="db-info">🤝 <span>${c.agent}</span></div>`:''}
+      ${c.notes?`<div class="db-notes">${c.notes}</div>`:''}
+    </div>
+  </div>`).join('');
+}
+function renderLocations(){
+  const q=(document.getElementById('search-loc')?.value||'').toLowerCase();
+  const data=locations.filter(x=>!q||(x.nom+x.adresse+x.type).toLowerCase().includes(q));
+  const el=document.getElementById('grid-loc');
+  if(!data.length){el.innerHTML='<div class="empty-state"><div class="icon">📍</div><p>Aucun lieu.</p></div>';return;}
+  el.innerHTML=data.map(l=>`<div class="db-card">
+    <div class="db-card-top">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="db-avatar" style="background:rgba(52,211,153,.15);color:#34d399;font-size:1.4rem;">📍</div>
+        <div><div class="db-name">${l.nom}</div><div class="db-role">${l.type}</div></div>
+      </div>
+      <div class="db-card-actions">
+        <button class="btn-sm" onclick="openModal('editLocation',${l.id})">✏️</button>
+        <button class="btn-danger" onclick="deletePerson('locations',${l.id})">🗑</button>
+      </div>
+    </div>
+    <div class="db-card-body">
+      ${l.adresse?`<div class="db-info">📌 <span>${l.adresse}</span></div>`:''}
+      ${l.contact?`<div class="db-info">📞 <span>${l.contact}</span></div>`:''}
+      ${l.tarif?`<div class="db-info">💶 <span>${l.tarif} €/jour</span></div>`:''}
+      ${l.notes?`<div class="db-notes">${l.notes}</div>`:''}
+    </div>
+  </div>`).join('');
+}
+function deletePerson(type,id){
+  if(!confirm('Supprimer ?'))return;
+  if(type==='tech')technicians=technicians.filter(x=>x.id!==id);
+  else if(type==='comedians')comedians=comedians.filter(x=>x.id!==id);
+  else locations=locations.filter(x=>x.id!==id);
+  sv();renderAnn(type);
+}
+
+// ══════════════════════════════════════════════
+// BUDGET
+// ══════════════════════════════════════════════
+function getBudget(pid){
+  let b=budgets.find(x=>x.projectId===pid);
+  if(!b){b={id:uid(),projectId:pid,totalPrev:0,lines:[]};budgets.push(b);sv();}
+  return b;
+}
+function renderBudget(){
+  const pid=currentProjectId,b=getBudget(pid);
+  const totalPrev=b.lines.reduce((s,l)=>s+(+l.prev||0),0);
+  const totalReel=b.lines.reduce((s,l)=>s+(+l.reel||0),0);
+  const diff=totalPrev-totalReel;
+  let html=`<div class="budget-header">
+    <div class="budget-stat"><div class="bs-label">Budget prévu</div><div class="bs-val">${fmtMoney(totalPrev)}</div></div>
+    <div class="budget-stat"><div class="bs-label">Dépensé réel</div><div class="bs-val" style="color:${totalReel>totalPrev?'var(--high)':'var(--text)'}">${fmtMoney(totalReel)}</div></div>
+    <div class="budget-stat"><div class="bs-label">Écart</div><div class="bs-val ${diff>=0?'diff-pos':'diff-neg'}">${diff>=0?'+':''}${fmtMoney(diff)}</div><div class="bs-sub">${totalPrev?Math.round(totalReel/totalPrev*100):0}% consommé</div></div>
+  </div>`;
+
+  // Group by category
+  BUDGET_CATS.forEach(cat=>{
+    const lines=b.lines.filter(l=>l.cat===cat);
+    const catPrev=lines.reduce((s,l)=>s+(+l.prev||0),0);
+    const catReel=lines.reduce((s,l)=>s+(+l.reel||0),0);
+    html+=`<div class="budget-section">
+      <div class="budget-cat-header">
+        <span>${cat}</span>
+        <span style="font-size:.76rem">${fmtMoney(catPrev)} prévu · ${fmtMoney(catReel)} réel</span>
+      </div>
+      <table class="budget-table">
+        <thead><tr><th>Description</th><th>Prévu</th><th>Réel</th><th>Écart</th><th></th></tr></thead>
+        <tbody>
+          ${lines.map(l=>{const d=(+l.prev||0)-(+l.reel||0);return`<tr>
+            <td><input class="budget-input" value="${l.desc}" onchange="updateBudgetLine(${b.id},'${l.id}','desc',this.value)" style="width:100%"/></td>
+            <td><input class="budget-input" type="number" value="${l.prev}" onchange="updateBudgetLine(${b.id},'${l.id}','prev',this.value)" style="width:90px"/></td>
+            <td><input class="budget-input" type="number" value="${l.reel}" onchange="updateBudgetLine(${b.id},'${l.id}','reel',this.value)" style="width:90px"/></td>
+            <td style="font-weight:600" class="${d>=0?'diff-pos':'diff-neg'}">${d>=0?'+':''}${fmtMoney(d)}</td>
+            <td><button class="btn-danger" onclick="deleteBudgetLine(${b.id},'${l.id}')">✕</button></td>
+          </tr>`}).join('')}
+        </tbody>
+      </table>
+      <div style="padding:8px 12px">
+        <button class="btn-ghost" onclick="addBudgetLine(${b.id},'${cat}')">+ Ajouter une ligne</button>
+      </div>
+    </div>`;
+  });
+  document.getElementById('budget-el').innerHTML=html;
+}
+function addBudgetLine(bid,cat){
+  const b=budgets.find(x=>x.id===bid);if(!b)return;
+  b.lines.push({id:String(uid()),cat,desc:'',prev:0,reel:0});
+  sv();renderBudget();
+}
+function updateBudgetLine(bid,lid,field,val){
+  const b=budgets.find(x=>x.id===bid);if(!b)return;
+  const l=b.lines.find(x=>x.id===String(lid));if(!l)return;
+  l[field]=val;sv();
+  // recalc totals display
+  const totalPrev=b.lines.reduce((s,l)=>s+(+l.prev||0),0);
+  const totalReel=b.lines.reduce((s,l)=>s+(+l.reel||0),0);
+  const diff=totalPrev-totalReel;
+  const bh=document.querySelector('.budget-header');
+  if(bh){
+    const stats=bh.querySelectorAll('.bs-val');
+    if(stats[0])stats[0].textContent=fmtMoney(totalPrev);
+    if(stats[1])stats[1].textContent=fmtMoney(totalReel);
+    if(stats[2]){stats[2].textContent=(diff>=0?'+':'')+fmtMoney(diff);stats[2].className='bs-val '+(diff>=0?'diff-pos':'diff-neg');}
+  }
+}
+function deleteBudgetLine(bid,lid){
+  const b=budgets.find(x=>x.id===bid);if(!b)return;
+  b.lines=b.lines.filter(l=>l.id!==String(lid));sv();renderBudget();
+}
+
+// ══════════════════════════════════════════════
+// CALL SHEETS
+// ══════════════════════════════════════════════
+function renderCallSheets(){
+  const pid=currentProjectId;
+  const css=callsheets.filter(c=>c.projectId===pid).sort((a,b)=>a.date>b.date?1:-1);
+  let html=`<div class="toolbar" style="margin-bottom:12px">
+    <span style="font-size:.9rem;font-weight:600">${css.length} feuille${css.length!==1?'s':''} de service</span>
+    <button class="btn-primary" onclick="openModal('addCS')">+ Créer une feuille de service</button>
+  </div>`;
+  if(!css.length){html+='<div class="empty-state"><div class="icon">📄</div><p>Aucune feuille de service.</p></div>';}
+  else{
+    html+=`<div class="cs-list">${css.map(c=>`
+      <div class="cs-card" onclick="openModal('viewCS',${c.id})">
+        <div>
+          <div class="cs-card-title">📄 ${c.titre||'Feuille du '+fmt(c.date)}</div>
+          <div class="cs-card-meta">
+            ${c.date?fmt(c.date):''}
+            ${c.lieuNom?' · 📍 '+c.lieuNom:''}
+            · ${c.convocations?.length||0} personne${(c.convocations?.length||0)!==1?'s':''}
+            · ${c.scenes?.length||0} scène${(c.scenes?.length||0)!==1?'s':''}
+          </div>
+        </div>
+        <div style="display:flex;gap:7px">
+          <button class="btn-sm" onclick="event.stopPropagation();printCS(${c.id})">🖨️ Imprimer</button>
+          <button class="btn-danger" onclick="event.stopPropagation();deleteCS(${c.id})">🗑</button>
+        </div>
+      </div>`).join('')}
+    </div>`;
+  }
+  document.getElementById('callsheet-el').innerHTML=html;
+}
+function deleteCS(id){
+  if(!confirm('Supprimer cette feuille de service ?'))return;
+  callsheets=callsheets.filter(c=>c.id!==id);sv();renderCallSheets();
+}
+function printCS(id){
+  const c=callsheets.find(x=>x.id===id);if(!c)return;
+  const p=projects.find(x=>x.id===c.projectId);
+  const win=window.open('','_blank','width=800,height=900');
+  const scenesHtml=(c.scenes||[]).map(s=>`<tr><td>${s.num||''}</td><td>${s.ie||''}</td><td>${s.decor||''}</td><td>${s.desc||''}</td><td>${s.dur||''}</td></tr>`).join('');
+  const convsHtml=(c.convocations||[]).map(cv=>`<tr><td><b>${cv.nom}</b></td><td>${cv.role||''}</td><td><b>${cv.heure||''}</b></td><td>${cv.notes||''}</td></tr>`).join('');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Feuille de Service</title>
+  <style>body{font-family:Arial,sans-serif;font-size:11pt;margin:20px;color:#000;}
+  h1{font-size:16pt;margin:0;}h2{font-size:12pt;border-bottom:2px solid #000;padding-bottom:4px;margin:16px 0 8px;}
+  table{width:100%;border-collapse:collapse;margin-bottom:12px;}
+  th{background:#1a1a1a;color:#fff;padding:6px 10px;text-align:left;font-size:10pt;}
+  td{padding:5px 10px;border-bottom:1px solid #ddd;}
+  .header-block{border:2px solid #000;padding:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start;}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;}
+  .info-item{background:#f5f5f5;padding:8px 12px;border-radius:4px;}
+  .info-label{font-size:9pt;color:#666;margin-bottom:2px;}
+  @media print{body{margin:10px;}}</style></head><body>
+  <div class="header-block">
+    <div><h1>🎬 FEUILLE DE SERVICE</h1><div style="font-size:12pt;margin-top:4px">${p?.title||''}</div></div>
+    <div style="text-align:right"><div style="font-size:14pt;font-weight:bold">${c.titre||''}</div><div style="font-size:12pt">${c.date?fmt(c.date):''}</div></div>
+  </div>
+  <div class="info-grid">
+    <div class="info-item"><div class="info-label">LIEU</div><b>${c.lieuNom||'—'}</b></div>
+    <div class="info-item"><div class="info-label">HEURE DE DÉBUT</div><b>${c.heureDebut||'—'}</b></div>
+    <div class="info-item"><div class="info-label">RÉALISATEUR</div>${c.real||'—'}</div>
+    <div class="info-item"><div class="info-label">PRODUCTEUR</div>${c.prod||'—'}</div>
+    ${c.meteo?`<div class="info-item"><div class="info-label">MÉTÉO</div>${c.meteo}</div>`:''}
+    ${c.notes?`<div class="info-item" style="grid-column:1/-1"><div class="info-label">NOTES</div>${c.notes}</div>`:''}
+  </div>
+  ${scenesHtml?`<h2>SCÈNES DU JOUR</h2><table><thead><tr><th>#</th><th>INT/EXT</th><th>DÉCOR</th><th>DESCRIPTION</th><th>DURÉE</th></tr></thead><tbody>${scenesHtml}</tbody></table>`:''}
+  ${convsHtml?`<h2>CONVOCATIONS</h2><table><thead><tr><th>NOM</th><th>RÔLE</th><th>HEURE</th><th>NOTES</th></tr></thead><tbody>${convsHtml}</tbody></table>`:''}
+  <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  win.document.close();
+}
+
+// ══════════════════════════════════════════════
+// PLAN DE TRAVAIL
+// ══════════════════════════════════════════════
+function getScenes(pid){return planTravail.filter(s=>s.projectId===pid);}
+function renderPlanTravail(){
+  const pid=currentProjectId;
+  const scenes=getScenes(pid).sort((a,b)=>((+a.jour||99)-(+b.jour||99))||((+a.num||99)-(+b.num||99)));
+  const maxJour=scenes.reduce((m,s)=>Math.max(m,+s.jour||0),0);
+  let html=`<div class="toolbar" style="margin-bottom:12px">
+    <span style="font-size:.9rem;font-weight:600">${scenes.length} scène${scenes.length!==1?'s':''} · ${maxJour} jour${maxJour!==1?'s':''} de tournage</span>
+    <div style="display:flex;gap:8px">
+      <button class="btn-ghost" onclick="printPDT()">🖨️ Imprimer</button>
+      <button class="btn-primary" onclick="openModal('addScene')">+ Ajouter scène</button>
+    </div>
+  </div>`;
+  if(!scenes.length){html+='<div class="empty-state"><div class="icon">📅</div><p>Aucune scène. Ajoutez-en pour construire votre plan de travail.</p></div>';}
+  else{
+    // Group by jour
+    const jours=[...new Set(scenes.map(s=>s.jour||0))].sort((a,b)=>a-b);
+    html+=jours.map(j=>{
+      const dayScenes=scenes.filter(s=>(s.jour||0)===j);
+      const dayDur=dayScenes.reduce((s,sc)=>s+(+sc.dur||0),0);
+      return`<div class="pdt-section">
+        <div class="pdt-section-header">
+          <span>${j?`🎥 Jour ${j}`:'📋 Non planifié'}</span>
+          <span style="font-size:.76rem;color:var(--muted)">${dayScenes.length} scène${dayScenes.length!==1?'s':''} · ${dayDur?dayDur+'min estimé':''}</span>
+        </div>
+        <table class="pdt-table">
+          <thead><tr><th>#</th><th>INT/EXT</th><th>J/N</th><th>DÉCOR</th><th>DESCRIPTION</th><th>PERSONNAGES</th><th>PAGES</th><th>MIN</th><th></th></tr></thead>
+          <tbody>${dayScenes.map(s=>`<tr>
+            <td><b>${s.num||''}</b></td>
+            <td><span class="pdt-ie ${s.ie==='INT'?'pdt-int':'pdt-ext'}">${s.ie||''}</span></td>
+            <td><span class="pdt-jn">${s.jn||'J'}</span></td>
+            <td>${s.decor||''}</td>
+            <td>${s.desc||''}</td>
+            <td style="font-size:.75rem">${s.perso||''}</td>
+            <td>${s.pages||''}</td>
+            <td>${s.dur||''}</td>
+            <td><button class="btn-danger" onclick="deleteScene('${s.id}')">✕</button></td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('plantravail-el').innerHTML=html;
+}
+function deleteScene(id){
+  planTravail=planTravail.filter(s=>s.id!==String(id));sv();renderPlanTravail();
+}
+function printPDT(){
+  const pid=currentProjectId,p=projects.find(x=>x.id===pid);
+  const scenes=getScenes(pid).sort((a,b)=>((+a.jour||99)-(+b.jour||99))||((+a.num||99)-(+b.num||99)));
+  const win=window.open('','_blank','width=900,height=700');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Plan de Travail</title>
+  <style>body{font-family:Arial,sans-serif;font-size:10pt;margin:16px;}
+  h1{font-size:14pt;}h2{font-size:11pt;background:#1a1a1a;color:#fff;padding:5px 10px;margin:12px 0 0;}
+  table{width:100%;border-collapse:collapse;}th{background:#444;color:#fff;padding:5px 8px;font-size:9pt;text-align:left;}
+  td{padding:4px 8px;border-bottom:1px solid #ddd;font-size:9pt;}
+  @media print{body{margin:8px;}}</style></head><body>
+  <h1>📅 PLAN DE TRAVAIL — ${p?.title||''}</h1>
+  <p style="color:#666;margin-bottom:12px">Généré le ${new Date().toLocaleDateString('fr-FR')}</p>
+  ${[...new Set(scenes.map(s=>s.jour||0))].sort((a,b)=>a-b).map(j=>{
+    const ds=scenes.filter(s=>(s.jour||0)===j);
+    return`<h2>${j?'JOUR '+j:'NON PLANIFIÉ'}</h2>
+    <table><thead><tr><th>#</th><th>I/E</th><th>J/N</th><th>DÉCOR</th><th>DESCRIPTION</th><th>PERSONNAGES</th><th>PAGES</th><th>MIN</th></tr></thead>
+    <tbody>${ds.map(s=>`<tr><td><b>${s.num||''}</b></td><td>${s.ie||''}</td><td>${s.jn||'J'}</td><td>${s.decor||''}</td><td>${s.desc||''}</td><td>${s.perso||''}</td><td>${s.pages||''}</td><td>${s.dur||''}</td></tr>`).join('')}</tbody></table>`;
+  }).join('')}
+  <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  win.document.close();
+}
+
+// ══════════════════════════════════════════════
+// MODAL SYSTEM
+// ══════════════════════════════════════════════
+function openModal(type,id){
+  editingId=id||null;
+  const box=document.getElementById('modal-box');
+  box.className='modal';
+  let html='';
+
+  if(type==='addProject'||type==='editProject'){
+    const p=type==='editProject'?projects.find(x=>x.id===id):null;
+    selColor=p?.color||COLORS[projects.length%COLORS.length];
+    html=`<h3>🎬 ${p?'Modifier':'Nouveau'} projet</h3>
+    <div class="mform">
+      <div class="mfield"><label>Titre *</label><input id="np-title" value="${p?.title||''}"/></div>
+      <div class="mrow">
+        <div class="mfield"><label>Genre</label><select id="np-genre">${['Thriller','Romance','Comédie','Drame','Action','Horreur','Science-fiction','Autre'].map(g=>`<option ${p?.genre===g?'selected':''}>${g}</option>`).join('')}</select></div>
+        <div class="mfield"><label>Nb épisodes</label><input type="number" id="np-ep" value="${p?.episodes||3}" min="1"/></div>
+      </div>
+      <div class="mrow">
+        <div class="mfield"><label>Date de tournage</label><input type="date" id="np-date" value="${p?.shootingDate||''}"/></div>
+        <div class="mfield"><label>Responsable</label><select id="np-resp">${['Alex','Adrien','Alex & Adrien'].map(r=>`<option ${p?.resp===r?'selected':''}>${r}</option>`).join('')}</select></div>
+      </div>
+      <div class="mfield"><label>Couleur</label><div class="color-swatches" id="cs-swatches">${COLORS.map(c=>`<div class="swatch ${c===selColor?'sel':''}" style="background:${c}" onclick="selColor='${c}';document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('sel'));this.classList.add('sel')"></div>`).join('')}</div></div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveProject()">Enregistrer →</button></div>`;
+  }
+
+  else if(type==='addTech'||type==='editTech'){
+    const t=type==='editTech'?technicians.find(x=>x.id===id):null;
+    html=`<h3>🎛️ ${t?'Modifier':'Ajouter'} technicien</h3>
+    <div class="mform">
+      <div class="mrow">
+        <div class="mfield"><label>Prénom *</label><input id="t-prenom" value="${t?.prenom||''}"/></div>
+        <div class="mfield"><label>Nom *</label><input id="t-nom" value="${t?.nom||''}"/></div>
+      </div>
+      <div class="mfield"><label>Poste / Métier</label><input id="t-poste" value="${t?.poste||''}" placeholder="Ex : Cadreur, Ingénieur son…"/></div>
+      <div class="mrow">
+        <div class="mfield"><label>Téléphone</label><input id="t-tel" value="${t?.tel||''}"/></div>
+        <div class="mfield"><label>Email</label><input id="t-email" type="email" value="${t?.email||''}"/></div>
+      </div>
+      <div class="mfield"><label>Tarif journalier (€)</label><input type="number" id="t-tarif" value="${t?.tarif||''}" placeholder="500"/></div>
+      <div class="mfield"><label>Notes</label><textarea id="t-notes" rows="2">${t?.notes||''}</textarea></div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveTech()">Enregistrer →</button></div>`;
+  }
+
+  else if(type==='addComedian'||type==='editComedian'){
+    const c=type==='editComedian'?comedians.find(x=>x.id===id):null;
+    html=`<h3>🎭 ${c?'Modifier':'Ajouter'} comédien</h3>
+    <div class="mform">
+      <div class="mrow">
+        <div class="mfield"><label>Prénom *</label><input id="c-prenom" value="${c?.prenom||''}"/></div>
+        <div class="mfield"><label>Nom *</label><input id="c-nom" value="${c?.nom||''}"/></div>
+      </div>
+      <div class="mfield"><label>Type de rôle</label><select id="c-role">${['Protagoniste','Antagoniste','Second rôle','Figurant','Voix off'].map(r=>`<option ${c?.roleType===r?'selected':''}>${r}</option>`).join('')}</select></div>
+      <div class="mrow">
+        <div class="mfield"><label>Téléphone</label><input id="c-tel" value="${c?.tel||''}"/></div>
+        <div class="mfield"><label>Email</label><input id="c-email" type="email" value="${c?.email||''}"/></div>
+      </div>
+      <div class="mfield"><label>Agent / Manager</label><input id="c-agent" value="${c?.agent||''}"/></div>
+      <div class="mfield"><label>Notes</label><textarea id="c-notes" rows="2">${c?.notes||''}</textarea></div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveComedian()">Enregistrer →</button></div>`;
+  }
+
+  else if(type==='addLocation'||type==='editLocation'){
+    const l=type==='editLocation'?locations.find(x=>x.id===id):null;
+    html=`<h3>📍 ${l?'Modifier':'Ajouter'} un lieu</h3>
+    <div class="mform">
+      <div class="mfield"><label>Nom du lieu *</label><input id="l-nom" value="${l?.nom||''}"/></div>
+      <div class="mrow">
+        <div class="mfield"><label>Type</label><select id="l-type">${['Intérieur','Extérieur','Intérieur / Extérieur','Studio'].map(t=>`<option ${l?.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+        <div class="mfield"><label>Tarif journalier (€)</label><input type="number" id="l-tarif" value="${l?.tarif||''}"/></div>
+      </div>
+      <div class="mfield"><label>Adresse</label><input id="l-adresse" value="${l?.adresse||''}"/></div>
+      <div class="mfield"><label>Contact (téléphone / email)</label><input id="l-contact" value="${l?.contact||''}"/></div>
+      <div class="mfield"><label>Notes / accès / autorisations</label><textarea id="l-notes" rows="3">${l?.notes||''}</textarea></div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveLocation()">Enregistrer →</button></div>`;
+  }
+
+  else if(type==='addCS'){
+    const pid=currentProjectId;
+    const locOpts=locations.map(l=>`<option value="${l.id}">${l.nom}</option>`).join('');
+    const allPersons=[
+      ...technicians.map(t=>({id:'tech_'+t.id,nom:t.prenom+' '+t.nom,role:t.poste,type:'tech'})),
+      ...comedians.map(c=>({id:'com_'+c.id,nom:c.prenom+' '+c.nom,role:c.roleType,type:'com'}))
+    ];
+    html=`<h3>📄 Nouvelle feuille de service</h3>
+    <div class="mform" style="max-height:65vh;overflow-y:auto;padding-right:4px">
+      <div class="mrow">
+        <div class="mfield"><label>Titre</label><input id="cs-titre" placeholder="Ex : Tournage J1 — Appartement"/></div>
+        <div class="mfield"><label>Date *</label><input type="date" id="cs-date"/></div>
+      </div>
+      <div class="mrow">
+        <div class="mfield"><label>Lieu (annuaire)</label><select id="cs-loc"><option value="">Saisir manuellement</option>${locOpts}</select></div>
+        <div class="mfield"><label>Lieu (si non listé)</label><input id="cs-lieu-custom" placeholder="Adresse…"/></div>
+      </div>
+      <div class="mrow">
+        <div class="mfield"><label>Heure de début</label><input type="time" id="cs-heure"/></div>
+        <div class="mfield"><label>Météo prévue</label><input id="cs-meteo" placeholder="Ex : Ensoleillé 18°C"/></div>
+      </div>
+      <div class="mrow">
+        <div class="mfield"><label>Réalisateur</label><input id="cs-real" placeholder="Nom…"/></div>
+        <div class="mfield"><label>Producteur</label><input id="cs-prod2" placeholder="Nom…"/></div>
+      </div>
+      <div class="mfield"><label>Notes générales</label><textarea id="cs-notes" rows="2"></textarea></div>
+      <div class="cs-scenes">
+        <h4>Scènes du jour <button type="button" class="btn-sm" onclick="addCSScene()">+ Scène</button></h4>
+        <div id="cs-scenes-list"></div>
+      </div>
+      <div class="cs-scenes" style="margin-top:10px">
+        <h4>Convocations <button type="button" class="btn-sm" onclick="addCSConv()">+ Personne</button></h4>
+        <div id="cs-conv-list"></div>
+      </div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveCS()">Enregistrer →</button></div>`;
+  }
+
+  else if(type==='viewCS'){
+    const c=callsheets.find(x=>x.id===id);
+    if(!c){closeModal();return;}
+    html=`<h3>📄 ${c.titre||'Feuille de service'}</h3>
+    <div style="font-size:.85rem;display:flex;flex-direction:column;gap:8px">
+      ${c.date?`<div>📅 <b>${fmt(c.date)}</b></div>`:''}
+      ${c.lieuNom?`<div>📍 <b>${c.lieuNom}</b></div>`:''}
+      ${c.heureDebut?`<div>⏰ Début : <b>${c.heureDebut}</b></div>`:''}
+      ${c.real?`<div>🎬 Réal : ${c.real}</div>`:''}
+      ${(c.scenes?.length)?`<div class="divider"></div><b>Scènes :</b>${c.scenes.map(s=>`<div style="background:var(--card2);border-radius:6px;padding:6px 10px;margin-top:4px">${s.num?'<b>#'+s.num+'</b> — ':''} ${s.ie||''} ${s.decor||''} ${s.desc||''} ${s.dur?'('+s.dur+')':''}</div>`).join('')}`:''}
+      ${(c.convocations?.length)?`<div class="divider"></div><b>Convocations :</b>${c.convocations.map(cv=>`<div style="display:flex;justify-content:space-between;background:var(--card2);border-radius:6px;padding:6px 10px;margin-top:4px"><span><b>${cv.nom}</b> — ${cv.role||''}</span><span style="color:var(--pre);font-weight:700">${cv.heure||''}</span></div>`).join('')}`:''}
+    </div>
+    <div class="mactions">
+      <button class="btn-cancel" onclick="closeModal()">Fermer</button>
+      <button class="btn-primary" onclick="closeModal();printCS(${id})">🖨️ Imprimer</button>
+    </div>`;
+  }
+
+  else if(type==='addScript'){
+    html=`<h3>✍️ Nouveau script</h3>
+    <div class="mform">
+      <div class="mfield"><label>Titre *</label><input id="ns-title" placeholder="Ex : EP1 — La Découverte"/></div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveNewScript()">Créer →</button></div>`;
+  }
+
+  else if(type==='addAcc'){
+    html=`<h3>🎒 Ajouter un accessoire</h3>
+    <div class="mform">
+      <div class="mfield"><label>Accessoire *</label><input id="ac-name" placeholder="Ex : COUTEAU, VALISE ROUGE…"/></div>
+      <div class="mrow">
+        <div class="mfield"><label>Scène(s)</label><input id="ac-scenes" placeholder="1, 3, 5…"/></div>
+        <div class="mfield"><label>Quantité</label><input type="number" id="ac-qty" value="1" min="1"/></div>
+      </div>
+      <div class="mfield"><label>Responsable</label>
+        <select id="ac-resp"><option>Alex</option><option>Adrien</option></select>
+      </div>
+      <div class="mfield"><label>Notes</label><input id="ac-notes" placeholder="Où le trouver, location, achat…"/></div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveAcc()">Ajouter →</button></div>`;
+  }
+
+  else if(type==='addScene'){
+    const comOpts=comedians.map(c=>`<option value="${c.prenom+' '+c.nom}">${c.prenom} ${c.nom}</option>`).join('');
+    html=`<h3>📅 Ajouter une scène</h3>
+    <div class="mform">
+      <div class="mrow">
+        <div class="mfield"><label>Numéro</label><input id="sc-num" placeholder="1, 2A…"/></div>
+        <div class="mfield"><label>Jour de tournage</label><input type="number" id="sc-jour" placeholder="1" min="0"/></div>
+      </div>
+      <div class="mrow">
+        <div class="mfield"><label>INT / EXT</label><select id="sc-ie"><option value="INT">INT</option><option value="EXT">EXT</option></select></div>
+        <div class="mfield"><label>JOUR / NUIT</label><select id="sc-jn"><option value="J">JOUR</option><option value="N">NUIT</option></select></div>
+      </div>
+      <div class="mfield"><label>Décor</label><input id="sc-decor" placeholder="Ex : Appartement de Julie"/></div>
+      <div class="mfield"><label>Description courte</label><input id="sc-desc" placeholder="Action principale de la scène…"/></div>
+      <div class="mfield"><label>Personnages (séparés par virgule)</label><input id="sc-perso" placeholder="Julie, Marc, L'inconnu…"/></div>
+      <div class="mrow">
+        <div class="mfield"><label>Pages estimées</label><input type="number" id="sc-pages" placeholder="2" step="0.5"/></div>
+        <div class="mfield"><label>Durée estimée (min)</label><input type="number" id="sc-dur" placeholder="15"/></div>
+      </div>
+    </div>
+    <div class="mactions"><button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    <button class="btn-primary" onclick="saveScene()">Ajouter →</button></div>`;
+  }
+
+  box.innerHTML=html;
+  document.getElementById('overlay').classList.remove('hidden');
+  setTimeout(()=>{const f=box.querySelector('input');if(f)f.focus();},50);
+}
+function closeModal(){document.getElementById('overlay').classList.add('hidden');editingId=null;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+// CS dynamic rows
+let csScenes=[],csConvs=[];
+function addCSScene(){
+  csScenes.push({id:uid()});renderCSScenes();
+}
+function renderCSScenes(){
+  const el=document.getElementById('cs-scenes-list');if(!el)return;
+  el.innerHTML=csScenes.map((s,i)=>`<div class="cs-scene-row">
+    <input style="width:50px" placeholder="#" id="css-num-${s.id}" value="${s.num||''}"/>
+    <select id="css-ie-${s.id}"><option value="INT">INT</option><option value="EXT">EXT</option></select>
+    <input style="flex:1" placeholder="Décor" id="css-dec-${s.id}" value="${s.decor||''}"/>
+    <input style="flex:2" placeholder="Description" id="css-des-${s.id}" value="${s.desc||''}"/>
+    <input style="width:50px" placeholder="min" id="css-dur-${s.id}" value="${s.dur||''}"/>
+    <button class="btn-danger" onclick="csScenes.splice(${i},1);renderCSScenes()">✕</button>
+  </div>`).join('');
+}
+function addCSConv(){
+  const allPers=[...technicians.map(t=>t.prenom+' '+t.nom),...comedians.map(c=>c.prenom+' '+c.nom)];
+  csConvs.push({id:uid()});renderCSConvs(allPers);
+}
+function renderCSConvs(allPers){
+  const el=document.getElementById('cs-conv-list');if(!el)return;
+  if(!allPers)allPers=[...technicians.map(t=>t.prenom+' '+t.nom),...comedians.map(c=>c.prenom+' '+c.nom)];
+  el.innerHTML=csConvs.map((cv,i)=>`<div class="cs-conv-row">
+    <input list="pers-list" style="flex:1.5;min-width:120px" placeholder="Nom" id="csc-nom-${cv.id}" value="${cv.nom||''}"/>
+    <datalist id="pers-list">${allPers.map(n=>`<option value="${n}">`).join('')}</datalist>
+    <input style="flex:1;min-width:80px" placeholder="Rôle" id="csc-rol-${cv.id}" value="${cv.role||''}"/>
+    <input type="time" style="width:100px" id="csc-hre-${cv.id}" value="${cv.heure||''}"/>
+    <input style="flex:1" placeholder="Notes" id="csc-not-${cv.id}" value="${cv.notes||''}"/>
+    <button class="btn-danger" onclick="csConvs.splice(${i},1);renderCSConvs()">✕</button>
+  </div>`).join('');
+}
+
+// SAVE FUNCTIONS
+function saveProject(){
+  const title=document.getElementById('np-title').value.trim();if(!title)return;
+  if(editingId){
+    const p=projects.find(x=>x.id===editingId);
+    if(p){p.title=title;p.genre=document.getElementById('np-genre').value;p.episodes=+document.getElementById('np-ep').value||1;p.shootingDate=document.getElementById('np-date').value;p.resp=document.getElementById('np-resp').value;p.color=selColor;}
+  } else {
+    const p={id:uid(),title,genre:document.getElementById('np-genre').value,episodes:+document.getElementById('np-ep').value||1,shootingDate:document.getElementById('np-date').value,resp:document.getElementById('np-resp').value,color:selColor,created:new Date().toISOString()};
+    projects.push(p);
+    PHASES.forEach(ph=>TEMPLATES[ph.id].forEach(tpl=>tasks.push({id:uid(),projectId:p.id,name:tpl.name,phase:ph.id,resp:tpl.resp,prio:tpl.prio,date:'',status:'À faire',done:false})));
+  }
+  sv();closeModal();renderDashboard();updateStats();
+}
+function saveTech(){
+  const prenom=document.getElementById('t-prenom').value.trim(),nom=document.getElementById('t-nom').value.trim();
+  if(!nom)return;
+  const obj={prenom,nom,poste:document.getElementById('t-poste').value,tel:document.getElementById('t-tel').value,email:document.getElementById('t-email').value,tarif:document.getElementById('t-tarif').value,notes:document.getElementById('t-notes').value};
+  if(editingId){const t=technicians.find(x=>x.id===editingId);if(t)Object.assign(t,obj);}
+  else technicians.push({id:uid(),...obj});
+  sv();closeModal();renderAnn('tech');
+}
+function saveComedian(){
+  const prenom=document.getElementById('c-prenom').value.trim(),nom=document.getElementById('c-nom').value.trim();
+  if(!nom)return;
+  const obj={prenom,nom,roleType:document.getElementById('c-role').value,tel:document.getElementById('c-tel').value,email:document.getElementById('c-email').value,agent:document.getElementById('c-agent').value,notes:document.getElementById('c-notes').value};
+  if(editingId){const c=comedians.find(x=>x.id===editingId);if(c)Object.assign(c,obj);}
+  else comedians.push({id:uid(),...obj});
+  sv();closeModal();renderAnn('comedians');
+}
+function saveLocation(){
+  const nom=document.getElementById('l-nom').value.trim();if(!nom)return;
+  const obj={nom,type:document.getElementById('l-type').value,adresse:document.getElementById('l-adresse').value,contact:document.getElementById('l-contact').value,tarif:document.getElementById('l-tarif').value,notes:document.getElementById('l-notes').value};
+  if(editingId){const l=locations.find(x=>x.id===editingId);if(l)Object.assign(l,obj);}
+  else locations.push({id:uid(),...obj});
+  sv();closeModal();renderAnn('locations');
+}
+function saveCS(){
+  const date=document.getElementById('cs-date').value;if(!date)return;
+  const locId=document.getElementById('cs-loc').value;
+  const locObj=locId?locations.find(l=>l.id==locId):null;
+  const customLieu=document.getElementById('cs-lieu-custom').value;
+  // collect scenes
+  const scenes=csScenes.map(s=>({num:document.getElementById('css-num-'+s.id)?.value||'',ie:document.getElementById('css-ie-'+s.id)?.value||'INT',decor:document.getElementById('css-dec-'+s.id)?.value||'',desc:document.getElementById('css-des-'+s.id)?.value||'',dur:document.getElementById('css-dur-'+s.id)?.value||''}));
+  const convocations=csConvs.map(cv=>({nom:document.getElementById('csc-nom-'+cv.id)?.value||'',role:document.getElementById('csc-rol-'+cv.id)?.value||'',heure:document.getElementById('csc-hre-'+cv.id)?.value||'',notes:document.getElementById('csc-not-'+cv.id)?.value||''})).filter(cv=>cv.nom);
+  callsheets.push({id:uid(),projectId:currentProjectId,titre:document.getElementById('cs-titre').value,date,lieuNom:locObj?locObj.nom:customLieu,heureDebut:document.getElementById('cs-heure').value,meteo:document.getElementById('cs-meteo').value,real:document.getElementById('cs-real').value,prod:document.getElementById('cs-prod2').value,notes:document.getElementById('cs-notes').value,scenes,convocations});
+  csScenes=[];csConvs=[];sv();closeModal();renderCallSheets();
+}
+function saveNewScript(){
+  const title=document.getElementById('ns-title').value.trim();if(!title)return;
+  const s={id:String(uid()),projectId:currentProjectId,title,content:'',scenes:0,wordCount:0,createdAt:new Date().toISOString()};
+  scripts.push(s);currentScriptId=s.id;sv();closeModal();renderScript();
+}
+function saveAcc(){
+  const name=document.getElementById('ac-name').value.trim();if(!name)return;
+  accessories.push({id:String(uid()),projectId:currentProjectId,name:name.toUpperCase(),scenes:document.getElementById('ac-scenes').value,qty:+document.getElementById('ac-qty').value||1,resp:document.getElementById('ac-resp').value,obtained:false,notes:document.getElementById('ac-notes').value});
+  sv();closeModal();renderScript();
+}
+function saveScene(){
+  const num=document.getElementById('sc-num').value;
+  planTravail.push({id:String(uid()),projectId:currentProjectId,num,jour:+document.getElementById('sc-jour').value||0,ie:document.getElementById('sc-ie').value,jn:document.getElementById('sc-jn').value,decor:document.getElementById('sc-decor').value,desc:document.getElementById('sc-desc').value,perso:document.getElementById('sc-perso').value,pages:document.getElementById('sc-pages').value,dur:document.getElementById('sc-dur').value});
+  sv();closeModal();renderPlanTravail();
+}
+
+// ══════════════════════════════════════════════
+// SCRIPTS & ACCESSOIRES
+// ══════════════════════════════════════════════
+let currentScriptId = null;
+
+function renderScript(){
+  const pid = currentProjectId;
+  const projScripts = scripts.filter(s => s.projectId === pid);
+  const projAcc = accessories.filter(a => a.projectId === pid);
+  const cs = currentScriptId ? scripts.find(s => s.id === currentScriptId && s.projectId === pid) : projScripts[0] || null;
+  if(cs && cs.id !== currentScriptId) currentScriptId = cs.id;
+
+  // ── Sidebar scripts list
+  const sidebarHtml = `
+    <div class="script-sidebar">
+      <div style="display:flex;gap:6px;margin-bottom:4px">
+        <button class="btn-primary" style="flex:1;font-size:.78rem;padding:7px 10px" onclick="openModal('addScript')">+ Nouveau</button>
+        <label style="cursor:pointer" title="Importer un fichier .txt / .fountain">
+          <span class="btn-ghost" style="display:block;font-size:.78rem;padding:7px 10px">📁 Import</span>
+          <input type="file" accept=".txt,.fountain,.fdx" style="display:none" onchange="importScriptFile(this)"/>
+        </label>
+      </div>
+      ${projScripts.length === 0 ? `<div class="script-empty" style="padding:20px"><div style="font-size:1.5rem">✍️</div><p style="font-size:.8rem;margin-top:6px">Aucun script<br>pour ce projet.</p></div>` : ''}
+      ${projScripts.map(s => `
+        <div class="script-item ${cs && cs.id===s.id ? 'active':''}" onclick="selectScript('${s.id}')">
+          <div class="script-item-title">${s.title}</div>
+          <div class="script-item-meta">
+            ${s.scenes} scène${s.scenes!==1?'s':''} · ${s.wordCount} mots
+            <br/>${new Date(s.createdAt).toLocaleDateString('fr-FR')}
+          </div>
+          <div style="display:flex;gap:5px;margin-top:6px">
+            <button class="btn-sm" onclick="event.stopPropagation();analyzeScript('${s.id}')" style="font-size:.7rem">🔍 Analyser</button>
+            <button class="btn-danger" onclick="event.stopPropagation();deleteScript('${s.id}')" style="font-size:.7rem">🗑</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+
+  // ── Editor
+  const editorHtml = cs ? `
+    <div class="script-editor-wrap">
+      <div class="script-editor-toolbar">
+        <span class="script-editor-title">✍️ ${cs.title}</span>
+        <div style="display:flex;gap:7px;align-items:center">
+          <span style="font-size:.72rem;color:var(--muted)" id="script-save-status">Enregistré</span>
+          <button class="script-analyze-btn" onclick="analyzeScript('${cs.id}')">🔍 Analyser → Scènes + Accessoires</button>
+        </div>
+      </div>
+      <textarea class="script-textarea" id="script-content-area" placeholder="INT. APPARTEMENT - JOUR
+
+Julie entre dans la pièce. Elle tient une LETTRE à la main.
+
+				JULIE
+		Tu savais depuis le début ?
+
+Marc pose le COUTEAU sur la table..."
+        oninput="autoSaveScript('${cs.id}',this.value)">${cs.content}</textarea>
+      <div style="padding:8px 14px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;background:var(--card2)">
+        <span style="font-size:.72rem;color:var(--muted)">Format : INT./EXT. LIEU - JOUR/NUIT · Les MOTS EN MAJUSCULES dans les didascalies deviennent des accessoires</span>
+      </div>
+    </div>` : `
+    <div class="script-editor-wrap">
+      <div class="script-empty" style="min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <div style="font-size:2.5rem">✍️</div>
+        <p style="margin-top:10px;font-size:.9rem">Crée ou importe un script pour commencer</p>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn-primary" onclick="openModal('addScript')">+ Nouveau script</button>
+        </div>
+      </div>
+    </div>`;
+
+  // ── Accessories section
+  const doneCount = projAcc.filter(a=>a.obtained).length;
+  const accHtml = `
+    <div style="margin-top:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <div>
+          <span style="font-size:.95rem;font-weight:700">🎒 Liste d'accessoires</span>
+          <span style="font-size:.78rem;color:var(--muted);margin-left:8px">${doneCount}/${projAcc.length} obtenu${projAcc.length!==1?'s':''}</span>
+        </div>
+        <button class="btn-ghost" onclick="openModal('addAcc')" style="font-size:.78rem">+ Ajouter manuellement</button>
+      </div>
+      ${projAcc.length === 0 ? `<div class="empty-state"><div class="icon">🎒</div><p>Aucun accessoire.<br><span style="font-size:.8rem">Cliquez sur "🔍 Analyser" sur un script pour les extraire automatiquement.</span></p></div>` : `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden">
+        <table class="acc-table">
+          <thead><tr><th style="width:36px">✓</th><th>Accessoire</th><th>Scène(s)</th><th>Qté</th><th>Resp.</th><th>Notes</th><th></th></tr></thead>
+          <tbody>
+            ${projAcc.map(a=>`<tr>
+              <td class="acc-check-cell"><div class="acc-check ${a.obtained?'done':''}" onclick="toggleAcc('${a.id}')"></div></td>
+              <td><input class="acc-input" value="${a.name}" onchange="updateAcc('${a.id}','name',this.value)" style="font-weight:600"/></td>
+              <td><span class="acc-badge">${a.scenes||'—'}</span></td>
+              <td><input class="acc-input" type="number" value="${a.qty||1}" min="1" onchange="updateAcc('${a.id}','qty',this.value)" style="width:50px;text-align:center"/></td>
+              <td><select onchange="updateAcc('${a.id}','resp',this.value)" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:3px 6px;font-size:.76rem;outline:none">
+                <option ${a.resp==='Alex'?'selected':''}>Alex</option>
+                <option ${a.resp==='Adrien'?'selected':''}>Adrien</option>
+              </select></td>
+              <td><input class="acc-input" value="${a.notes||''}" placeholder="Notes…" onchange="updateAcc('${a.id}','notes',this.value)"/></td>
+              <td><button class="btn-danger" onclick="deleteAcc('${a.id}')" style="font-size:.72rem">✕</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`}
+    </div>`;
+
+  document.getElementById('script-el').innerHTML = `
+    <div class="script-layout">${sidebarHtml}
+      <div>${editorHtml}${accHtml}</div>
+    </div>`;
+}
+
+function selectScript(id){
+  currentScriptId = id;
+  renderScript();
+  setTimeout(()=>{
+    const ta = document.getElementById('script-content-area');
+    if(ta) ta.scrollTop = 0;
+  },50);
+}
+
+let scriptSaveTimer = null;
+function autoSaveScript(id, content){
+  document.getElementById('script-save-status').textContent = 'Modification…';
+  clearTimeout(scriptSaveTimer);
+  scriptSaveTimer = setTimeout(()=>{
+    const s = scripts.find(x=>x.id===id);
+    if(!s) return;
+    s.content = content;
+    s.wordCount = content.trim().split(/\s+/).filter(Boolean).length;
+    s.scenes = (content.match(/^(INT\.|EXT\.|INT\/EXT\.?)/gim)||[]).length;
+    sv();
+    const el = document.getElementById('script-save-status');
+    if(el) el.textContent = '✓ Enregistré';
+    // Refresh sidebar counts
+    const sideItems = document.querySelectorAll('.script-item-meta');
+    // just soft refresh sidebar
+  }, 600);
+}
+
+function deleteScript(id){
+  if(!confirm('Supprimer ce script ?')) return;
+  scripts = scripts.filter(s=>s.id!==id);
+  if(currentScriptId===id) currentScriptId=null;
+  sv(); renderScript();
+}
+
+function importScriptFile(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const content = e.target.result;
+    const title = file.name.replace(/\.(txt|fountain|fdx)$/i,'');
+    const s = {
+      id: String(uid()), projectId: currentProjectId, title,
+      content, scenes: (content.match(/^(INT\.|EXT\.|INT\/EXT\.?)/gim)||[]).length,
+      wordCount: content.trim().split(/\s+/).filter(Boolean).length,
+      createdAt: new Date().toISOString()
+    };
+    scripts.push(s); currentScriptId = s.id; sv(); renderScript();
+  };
+  reader.readAsText(file, 'UTF-8');
+  input.value='';
+}
+
+// ── Script Parser ──
+function parseScript(text){
+  const lines = text.split('\n');
+  const scenes = []; const propMap = {};
+  let sceneIdx = 0;
+
+  for(let i=0; i<lines.length; i++){
+    const line = lines[i];
+    const trimmed = line.trim();
+    if(!trimmed) continue;
+
+    // Scene header: INT. / EXT. / INT./EXT.
+    if(/^(INT\.|EXT\.|INT\/EXT\.?|I\/E\.?)\s/i.test(trimmed)){
+      sceneIdx++;
+      const ie = /^EXT/i.test(trimmed) ? 'EXT' : 'INT';
+      const jn = /NUIT|NIGHT|-\s*N\b/i.test(trimmed) ? 'N' : 'J';
+      let set = trimmed.replace(/^(INT\/EXT\.|INT\.|EXT\.|I\/E\.?)\s*/i,'');
+      set = set.replace(/\s*[-–]\s*(JOUR|NUIT|DAY|NIGHT|MATIN|SOIR|J|N)\s*\d*$/i,'').trim();
+      scenes.push({ id:String(uid()), projectId:currentProjectId, number:String(sceneIdx),
+        shootingDay:0, ie, jn, set:set||trimmed, description:'', characters:'', pages:'', dur:'' });
+      continue;
+    }
+
+    // Extract capitalized words (props) from action lines
+    // Skip pure dialogue cue lines (all caps, short, no punctuation)
+    if(trimmed.length>3 && !/^[A-ZÀÂÇÉÈÊËÎÏÔÙÛÜ\s()]+$/.test(trimmed) && sceneIdx>0){
+      // match sequences of 2+ ALL-CAPS letters (potential props)
+      const matches = trimmed.match(/\b[A-ZÀÂÇÉÈÊËÎÏÔÙÛÜ]{2,}(?:[\s-][A-ZÀÂÇÉÈÊËÎÏÔÙÛÜ]{2,})*\b/g)||[];
+      const STOP = new Set(['INT','EXT','JOUR','NUIT','MATIN','SOIR','LE','LA','LES','UN','UNE','DES','ET','DE','DU','AU','AUX','EN','CE','CET','SA','SON','SES']);
+      matches.forEach(m=>{
+        m = m.trim();
+        if(m.length<3 || STOP.has(m)) return;
+        if(!propMap[m]) propMap[m]={name:m,sceneSet:new Set()};
+        propMap[m].sceneSet.add(String(sceneIdx));
+      });
+    }
+  }
+
+  const props = Object.values(propMap)
+    .map(p=>({name:p.name, scenes:[...p.sceneSet].join(', ')}))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+
+  return {scenes, props};
+}
+
+function analyzeScript(id){
+  const s = scripts.find(x=>x.id===id);
+  if(!s||!s.content.trim()){alert('Le script est vide !');return;}
+  const {scenes,props} = parseScript(s.content);
+
+  const existingSceneCount = planTravail.filter(x=>x.projectId===currentProjectId).length;
+  const existingAccCount = accessories.filter(x=>x.projectId===currentProjectId).length;
+
+  const msg = `Analyse terminée :\n\n📅 ${scenes.length} scène${scenes.length!==1?'s':''} détectée${scenes.length!==1?'s':''}\n🎒 ${props.length} accessoire${props.length!==1?'s':''} détecté${props.length!==1?'s':''}\n\n${existingSceneCount>0?`⚠️ Le plan de travail contient déjà ${existingSceneCount} scène(s). Les nouvelles scènes seront ajoutées.\n\n`:''}Importer dans le plan de travail et la liste d'accessoires ?`;
+
+  if(!confirm(msg)) return;
+
+  // Import scenes into plan de travail
+  scenes.forEach(sc => planTravail.push(sc));
+
+  // Import accessories (skip duplicates by name)
+  const existingNames = new Set(accessories.filter(a=>a.projectId===currentProjectId).map(a=>a.name.toUpperCase()));
+  props.forEach(p=>{
+    if(!existingNames.has(p.name)){
+      accessories.push({id:String(uid()),projectId:currentProjectId,name:p.name,scenes:p.scenes,qty:1,resp:'Alex',obtained:false,notes:'',fromScript:id});
+    }
+  });
+
+  sv();
+  const added = scenes.length + props.filter(p=>!existingNames.has(p.name)).length;
+  alert(`✅ Importé !\n• ${scenes.length} scène${scenes.length!==1?'s':''} ajoutée${scenes.length!==1?'s':''} au plan de travail\n• ${props.filter(p=>!existingNames.has(p.name)).length} accessoire${props.filter(p=>!existingNames.has(p.name)).length!==1?'s':''} ajouté${props.filter(p=>!existingNames.has(p.name)).length!==1?'s':''} à la liste`);
+  renderScript();
+}
+
+// ── Accessories CRUD ──
+function toggleAcc(id){
+  const a=accessories.find(x=>x.id===id);if(!a)return;
+  a.obtained=!a.obtained;sv();renderScript();
+}
+function updateAcc(id,field,val){
+  const a=accessories.find(x=>x.id===id);if(!a)return;
+  a[field]=val;sv();
+}
+function deleteAcc(id){
+  accessories=accessories.filter(a=>a.id!==id);sv();renderScript();
+}
+
+// ══════════════════════════════════════════════
+// COMPLETE DEMO PROJECT (A → Z)
+// ══════════════════════════════════════════════
+function loadCompleteDemo(){
+  if(projects.find(p=>p.id===9001)){alert('Le projet exemple "Le Dernier Message" est déjà chargé !');openProject(9001);return;}
+  const past=(off)=>{const d=new Date();d.setDate(d.getDate()+off);return d.toISOString().split('T')[0];};
+  const mk=(pid,name,ph,resp,prio,off,status,done)=>({id:Math.floor(Math.random()*9e8+1e8),projectId:pid,name,phase:ph,resp,prio,date:past(off),status,done});
+
+  // ── Projet ──
+  const p={id:9001,title:'Le Dernier Message',genre:'Thriller',episodes:4,shootingDate:past(-18),resp:'Alex & Adrien',color:'#10b981',created:new Date(Date.now()-45*86400000).toISOString()};
+  projects.push(p);
+
+  // ── Tâches (toutes phases, quasi tout terminé) ──
+  const newTasks=[
+    // DÉVELOPPEMENT — tout terminé
+    mk(9001,'Rédiger le pitch / concept','dev','Alex','Haute',-42,'Terminée',true),
+    mk(9001,'Écrire le synopsis (4 épisodes)','dev','Alex','Haute',-38,'Terminée',true),
+    mk(9001,'Écrire les scripts (EP1 & EP2)','dev','Alex','Haute',-35,'Terminée',true),
+    mk(9001,'Écrire les scripts (EP3 & EP4)','dev','Alex','Haute',-32,'Terminée',true),
+    mk(9001,'Révision & validation script','dev','Adrien','Haute',-30,'Terminée',true),
+    mk(9001,'Créer le moodboard visuel','dev','Alex','Moyenne',-29,'Terminée',true),
+    // PRÉ-PRODUCTION — tout terminé
+    mk(9001,'Casting — protagoniste (Clara Martin)','preprod','Adrien','Haute',-28,'Terminée',true),
+    mk(9001,'Casting — rôle secondaire (Antoine Bernard)','preprod','Adrien','Haute',-27,'Terminée',true),
+    mk(9001,'Scouting — Appartement Haussmannien','preprod','Alex','Haute',-26,'Terminée',true),
+    mk(9001,'Scouting — Rooftop Paris 11e','preprod','Alex','Haute',-25,'Terminée',true),
+    mk(9001,'Planning de tournage (2 jours)','preprod','Adrien','Haute',-24,'Terminée',true),
+    mk(9001,'Valider budget et devis','preprod','Adrien','Haute',-23,'Terminée',true),
+    mk(9001,'Check matériel (caméra Sony FX6, son, lumière)','preprod','Alex','Haute',-22,'Terminée',true),
+    mk(9001,'Réunion préparation équipe','preprod','Alex','Moyenne',-21,'Terminée',true),
+    // TOURNAGE — tout terminé
+    mk(9001,'Tournage Jour 1 — Appartement (scènes 1,2,3)','prod','Alex','Haute',-18,'Terminée',true),
+    mk(9001,'Vérification des rushes J1','prod','Adrien','Haute',-18,'Terminée',true),
+    mk(9001,'Tournage Jour 2 — Rooftop (scènes 4,5,6)','prod','Alex','Haute',-17,'Terminée',true),
+    mk(9001,'Vérification des rushes J2','prod','Adrien','Haute',-17,'Terminée',true),
+    mk(9001,'Export & sauvegarde des rushes (2 disques)','prod','Alex','Haute',-17,'Terminée',true),
+    mk(9001,'Débriefing tournage','prod','Adrien','Moyenne',-16,'Terminée',true),
+    // POST-PROD & DIFFUSION — presque tout terminé
+    mk(9001,'Import & tri des rushes (147 Go)','post','Alex','Haute',-15,'Terminée',true),
+    mk(9001,'Assemblage rough cut (4 épisodes)','post','Alex','Haute',-13,'Terminée',true),
+    mk(9001,'Validation montage avec l\'associé','post','Adrien','Haute',-11,'Terminée',true),
+    mk(9001,'Montage final avec retouches','post','Alex','Haute',-9,'Terminée',true),
+    mk(9001,'Color grading (ambiance froide, désaturée)','post','Alex','Haute',-7,'Terminée',true),
+    mk(9001,'Sound design & musique originale','post','Alex','Haute',-6,'Terminée',true),
+    mk(9001,'Sous-titres (FR & EN)','post','Adrien','Moyenne',-5,'Terminée',true),
+    mk(9001,'Export final (4K TikTok + Reels + Shorts)','post','Alex','Haute',-4,'Terminée',true),
+    mk(9001,'Miniatures & visuels pour chaque épisode','post','Adrien','Moyenne',-4,'Terminée',true),
+    mk(9001,'Rédiger captions & hashtags (4 posts)','post','Adrien','Basse',-3,'Terminée',true),
+    mk(9001,'Publication EP1 — TikTok / Reels / Shorts','post','Adrien','Haute',-2,'Terminée',true),
+    mk(9001,'Publication EP2','post','Adrien','Haute',-1,'Terminée',true),
+    mk(9001,'Publication EP3','post','Adrien','Haute',0,'En cours',false),
+    mk(9001,'Publication EP4','post','Adrien','Haute',3,'À faire',false),
+    mk(9001,'Analyse des performances (reach, saves, partages)','post','Alex','Basse',7,'À faire',false),
+  ];
+  tasks.push(...newTasks);
+
+  // ── Budget ──
+  budgets.push({id:9002,projectId:9001,totalPrev:9500,lines:[
+    {id:'d1',cat:'Équipe technique',desc:'Cadreur / DOP — 2 jours',prev:1200,reel:1200},
+    {id:'d2',cat:'Équipe technique',desc:'Ingénieure son — 2 jours',prev:900,reel:900},
+    {id:'d3',cat:'Équipe technique',desc:'Éclairagiste — 1 jour',prev:400,reel:400},
+    {id:'d4',cat:'Casting',desc:'Clara Martin (protagoniste)',prev:800,reel:800},
+    {id:'d5',cat:'Casting',desc:'Antoine Bernard (second rôle)',prev:400,reel:400},
+    {id:'d6',cat:'Décors & Lieux',desc:'Appartement Haussmannien — 2j',prev:600,reel:600},
+    {id:'d7',cat:'Décors & Lieux',desc:'Rooftop Paris 11e — 1j',prev:400,reel:450},
+    {id:'d8',cat:'Matériel',desc:'Location Sony FX6 + objectifs',prev:600,reel:580},
+    {id:'d9',cat:'Matériel',desc:'Kit lumière ARRI',prev:300,reel:300},
+    {id:'d10',cat:'Transport',desc:'Van de tournage — 2j',prev:300,reel:340},
+    {id:'d11',cat:'Transport',desc:'Carburant & parking',prev:80,reel:95},
+    {id:'d12',cat:'Post-production',desc:'Monteur freelance (4 épisodes)',prev:2000,reel:2200},
+    {id:'d13',cat:'Post-production',desc:'Étalonneur couleur',prev:800,reel:750},
+    {id:'d14',cat:'Divers',desc:'Catering 2 jours',prev:320,reel:350},
+    {id:'d15',cat:'Divers',desc:'Autorisations & assurances',prev:400,reel:380},
+  ]});
+
+  // ── Call Sheets ──
+  callsheets.push({
+    id:9003,projectId:9001,
+    titre:'Jour 1 — Appartement Haussmannien',
+    date:past(-18),lieuNom:'Appartement Haussmannien, 12 rue de la Paix',
+    heureDebut:'07:30',meteo:'Nuageux 14°C',real:'Alex',prod:'Adrien',
+    notes:'Stationnement rue de la Paix (zone bleue). Café/croissants fournis. Fin prévue 18h.',
+    scenes:[
+      {num:'1',ie:'INT',decor:'Salon',desc:'Julie découvre le message sur son téléphone',dur:'20'},
+      {num:'2',ie:'INT',decor:'Salon → Couloir',desc:'Confrontation Julie & Thomas — révélation',dur:'30'},
+      {num:'3',ie:'INT',decor:'Chambre à coucher',desc:'Flashback — nuit du crime, 3 ans plus tôt',dur:'25'},
+    ],
+    convocations:[
+      {nom:'Clara Martin',role:'Julie',heure:'07:00',notes:'Maquillage 45min'},
+      {nom:'Antoine Bernard',role:'Thomas',heure:'09:00',notes:''},
+      {nom:'Marc Durand',role:'Cadreur / DOP',heure:'06:30',notes:'Pré-light dès 6h30'},
+      {nom:'Sophie Laurent',role:'Son',heure:'07:00',notes:''},
+      {nom:'Thomas Petit',role:'Éclairage',heure:'06:30',notes:''},
+    ]
+  });
+  callsheets.push({
+    id:9004,projectId:9001,
+    titre:'Jour 2 — Rooftop Paris 11e',
+    date:past(-17),lieuNom:'Rooftop — 8 rue Oberkampf, Paris 11e',
+    heureDebut:'13:00',meteo:'Ensoleillé 17°C — attention reflets caméra',real:'Alex',prod:'Adrien',
+    notes:'Accès rooftop par escalier de service (code : 1234B). Coucher de soleil prévu à 19h22 — prévoir scène 6 pour ce moment. Pas de parking sur place.',
+    scenes:[
+      {num:'4',ie:'EXT',decor:'Rooftop',desc:'Julie appelle la police, découvre qu\'elle est suivie',dur:'15'},
+      {num:'5',ie:'EXT',decor:'Rooftop',desc:'Arrivée de Marc — confrontation sous la pluie',dur:'35'},
+      {num:'6',ie:'EXT',decor:'Rooftop — golden hour',desc:'Dénouement final, révélation identité du coupable',dur:'40'},
+    ],
+    convocations:[
+      {nom:'Clara Martin',role:'Julie',heure:'12:30',notes:'Tenue : imperméable noir'},
+      {nom:'Antoine Bernard',role:'Marc',heure:'14:00',notes:'Arrive pour scène 5 seulement'},
+      {nom:'Marc Durand',role:'Cadreur / DOP',heure:'11:00',notes:'Repérage lumière avant tournage'},
+      {nom:'Sophie Laurent',role:'Son',heure:'12:30',notes:'Attention bruit ambiant extérieur'},
+    ]
+  });
+
+  // ── Plan de Travail ──
+  planTravail.push(...[
+    {id:'pd1',projectId:9001,num:'1',jour:1,ie:'INT',jn:'J',decor:'Salon — Appartement',desc:'Julie découvre le message',perso:'Julie',pages:'2',dur:'20'},
+    {id:'pd2',projectId:9001,num:'2',jour:1,ie:'INT',jn:'J',decor:'Salon → Couloir',desc:'Confrontation Julie / Thomas',perso:'Julie, Thomas',pages:'3.5',dur:'30'},
+    {id:'pd3',projectId:9001,num:'3',jour:1,ie:'INT',jn:'J',decor:'Chambre — Flashback',desc:'Nuit du crime, 3 ans plus tôt',perso:'Julie, Marc',pages:'2.5',dur:'25'},
+    {id:'pd4',projectId:9001,num:'4',jour:2,ie:'EXT',jn:'J',decor:'Rooftop',desc:'Julie appelle la police',perso:'Julie',pages:'1.5',dur:'15'},
+    {id:'pd5',projectId:9001,num:'5',jour:2,ie:'EXT',jn:'J',decor:'Rooftop',desc:'Arrivée de Marc sous la pluie',perso:'Julie, Marc',pages:'4',dur:'35'},
+    {id:'pd6',projectId:9001,num:'6',jour:2,ie:'EXT',jn:'N',decor:'Rooftop — golden hour',desc:'Dénouement final — identité révélée',perso:'Julie, Marc, Thomas',pages:'5',dur:'40'},
+  ]);
+
+  // ── Script démo ──
+  const demoScript = `INT. APPARTEMENT DE JULIE - JOUR
+
+Julie entre dans l'entrée, essoufflée. Elle tient une ENVELOPPE froissée dans la main.
+Son TÉLÉPHONE vibre dans sa poche. Elle ne décroche pas.
+
+Elle pose son SAC À MAIN sur la table basse, remarque un POST-IT collé sur le miroir.
+
+				JULIE
+		(à voix basse)
+		Ce n'est pas possible...
+
+Elle s'approche du MIROIR, arrache le POST-IT.
+Sur la table : un COUTEAU, une MONTRE, des BILLETS DE BANQUE.
+
+INT. APPARTEMENT DE JULIE - COULOIR - JOUR
+
+Julie recule dans le couloir. Thomas apparaît dans l'embrasure de la porte.
+Il tient un DOSSIER sous le bras.
+
+				THOMAS
+		Tu savais depuis le début, n'est-ce pas ?
+
+				JULIE
+		Je ne sais pas de quoi tu parles.
+
+Thomas pose le DOSSIER sur le buffet. Il en sort des PHOTOGRAPHIES.
+
+				THOMAS
+		Alors explique-moi ça.
+
+INT. CHAMBRE À COUCHER - FLASHBACK - NUIT
+
+Trois ans plus tôt. Julie et Marc sont assis face à face.
+Sur la table : une BOUTEILLE DE VIN, deux VERRES, un BRIQUET.
+
+Marc sort une CLE USB de sa poche.
+
+				MARC
+		Avec ça, on peut tout effacer.
+		Personne ne saura jamais.
+
+Julie tend la main. Marc hésite.
+
+EXT. ROOFTOP - PARIS - JOUR
+
+Vue panoramique sur Paris. Julie est seule, IMPERMÉABLE noir.
+Elle compose un numéro sur son TÉLÉPHONE.
+
+				JULIE
+		Allô ? Oui, c'est moi.
+		Je suis prête à tout dire.
+
+Bruit de pas dans l'escalier. Elle se retourne.
+
+EXT. ROOFTOP - PARIS - COUCHER DE SOLEIL
+
+Marc et Julie face à face. Entre eux : le DOSSIER ouvert.
+
+				MARC
+		Si tu parles, on perd tout.
+
+				JULIE
+		On a déjà tout perdu, Marc.
+
+Julie ramasse le DOSSIER. Elle regarde les PHOTOGRAPHIES une dernière fois.
+Les laisse s'envoler dans le vent.
+
+FIN`;
+
+  const sc = {id:String(uid()),projectId:9001,title:'Script complet — Le Dernier Message',content:demoScript,
+    scenes:(demoScript.match(/^(INT\.|EXT\.|INT\/EXT\.?)/gim)||[]).length,
+    wordCount:demoScript.trim().split(/\s+/).filter(Boolean).length,
+    createdAt:new Date().toISOString()};
+  scripts.push(sc);
+  currentScriptId = sc.id;
+
+  // Accessories extraites du script démo
+  const demoAcc=[
+    {name:'ENVELOPPE',scenes:'1',qty:1,resp:'Alex',obtained:true,notes:'Froissée, vieillie'},
+    {name:'TÉLÉPHONE',scenes:'1, 4',qty:2,resp:'Adrien',obtained:true,notes:'Pour Julie (iPhone) et Marc'},
+    {name:'SAC À MAIN',scenes:'1',qty:1,resp:'Adrien',obtained:true,notes:'Sac en cuir noir'},
+    {name:'COUTEAU',scenes:'1',qty:1,resp:'Alex',obtained:true,notes:'Couteau de cuisine'},
+    {name:'MONTRE',scenes:'1',qty:1,resp:'Adrien',obtained:false,notes:'Montre vintage années 80'},
+    {name:'BILLETS DE BANQUE',scenes:'1',qty:1,resp:'Alex',obtained:true,notes:'Faux billets prop'},
+    {name:'DOSSIER',scenes:'2, 5',qty:2,resp:'Alex',obtained:true,notes:'Dossier kraft avec photos dedans'},
+    {name:'PHOTOGRAPHIES',scenes:'2, 5',qty:8,resp:'Adrien',obtained:false,notes:'Imprimer A6, effet vieilli'},
+    {name:'BOUTEILLE DE VIN',scenes:'3',qty:1,resp:'Alex',obtained:true,notes:'Bouteille vide suffira'},
+    {name:'VERRES',scenes:'3',qty:2,resp:'Alex',obtained:true,notes:'Verres à pied'},
+    {name:'BRIQUET',scenes:'3',qty:1,resp:'Adrien',obtained:true,notes:''},
+    {name:'CLE USB',scenes:'3',qty:1,resp:'Alex',obtained:false,notes:'USB vintage, pas trop moderne'},
+    {name:'IMPERMÉABLE',scenes:'4, 5',qty:1,resp:'Adrien',obtained:true,notes:'Imperméable noir taille 36'},
+  ];
+  demoAcc.forEach(a=>accessories.push({id:String(uid()),projectId:9001,...a,fromScript:sc.id}));
+
+  sv();renderDashboard();updateStats();
+  setTimeout(()=>openProject(9001),100);
+}
+
+// ══════════════════════════════════════════════
+// DEMO DATA
+// ══════════════════════════════════════════════
+if(!projects.length){
+  const today=new Date();
+  const fmtD=(d,off=0)=>{const x=new Date(d);x.setDate(x.getDate()+off);return x.toISOString().split('T')[0];};
+  const p1={id:1001,title:'La Trahison',genre:'Thriller',episodes:5,shootingDate:fmtD(today,14),resp:'Alex',color:'#6366f1',created:new Date().toISOString()};
+  const p2={id:1002,title:'Mon Cœur à Vendre',genre:'Romance',episodes:3,shootingDate:fmtD(today,30),resp:'Adrien',color:'#ec4899',created:new Date().toISOString()};
+  projects=[p1,p2];
+  const mk=(pid,name,ph,resp,prio,off,status,done)=>({id:Math.floor(Math.random()*1e9),projectId:pid,name,phase:ph,resp,prio,date:off!==null?fmtD(today,off):'',status,done});
+  tasks=[
+    mk(1001,'Rédiger le pitch','dev','Alex','Haute',-10,'Terminée',true),
+    mk(1001,'Écrire le synopsis','dev','Alex','Haute',-7,'Terminée',true),
+    mk(1001,'Écrire les scripts','dev','Alex','Haute',-3,'Terminée',true),
+    mk(1001,'Révision & validation script','dev','Adrien','Haute',1,'En cours',false),
+    mk(1001,'Créer le moodboard visuel','dev','Alex','Moyenne',2,'À faire',false),
+    mk(1001,'Casting','preprod','Adrien','Haute',3,'À faire',false),
+    mk(1001,'Scouting des décors','preprod','Alex','Haute',5,'À faire',false),
+    mk(1001,'Planning tournage','preprod','Adrien','Haute',7,'À faire',false),
+    mk(1001,'Budget','preprod','Adrien','Haute',6,'À faire',false),
+    mk(1001,'Tournage J1','prod','Alex','Haute',14,'À faire',false),
+    mk(1001,'Tournage J2','prod','Alex','Haute',15,'À faire',false),
+    mk(1001,'Montage','post','Alex','Haute',20,'À faire',false),
+    mk(1001,'Publication','post','Adrien','Haute',28,'À faire',false),
+    mk(1002,'Rédiger le pitch','dev','Alex','Haute',-5,'Terminée',true),
+    mk(1002,'Écrire le synopsis','dev','Alex','Haute',2,'En cours',false),
+    mk(1002,'Écrire les scripts','dev','Alex','Haute',8,'À faire',false),
+    mk(1002,'Casting','preprod','Adrien','Haute',18,'À faire',false),
+  ];
+  // Demo annuaires
+  technicians=[
+    {id:2001,prenom:'Marc',nom:'Durand',poste:'Cadreur / DOP',tel:'06 12 34 56 78',email:'marc@durand.fr',tarif:'600',notes:'Spécialiste plans rapprochés, dispo le week-end'},
+    {id:2002,prenom:'Sophie',nom:'Laurent',poste:'Ingénieure son',tel:'06 98 76 54 32',email:'sophie.l@sound.fr',tarif:'450',notes:''},
+    {id:2003,prenom:'Thomas',nom:'Petit',poste:'Éclairagiste',tel:'07 11 22 33 44',email:'',tarif:'400',notes:''},
+  ];
+  comedians=[
+    {id:3001,prenom:'Clara',nom:'Martin',roleType:'Protagoniste',tel:'06 55 44 33 22',email:'clara@acting.fr',agent:'Agence Lumière',notes:'Disponible mars-juin'},
+    {id:3002,prenom:'Antoine',nom:'Bernard',roleType:'Antagoniste',tel:'07 66 77 88 99',email:'',agent:'',notes:''},
+  ];
+  locations=[
+    {id:4001,nom:'Appartement Haussmannien',type:'Intérieur',adresse:'12 rue de la Paix, Paris 2e',contact:'M. Leclerc — 06 10 20 30 40',tarif:'300',notes:'Clé chez le gardien, accès 8h-20h'},
+    {id:4002,nom:'Quai de Seine',type:'Extérieur',adresse:'Pont de Bir-Hakeim, Paris 15e',contact:'',tarif:'0',notes:'Autorisation mairie requise'},
+  ];
+  // Demo budget
+  budgets=[{id:5001,projectId:1001,totalPrev:8000,lines:[
+    {id:'l1',cat:'Équipe technique',desc:'Cadreur 2 jours',prev:1200,reel:1200},
+    {id:'l2',cat:'Équipe technique',desc:'Ingénieure son 2 jours',prev:900,reel:0},
+    {id:'l3',cat:'Casting',desc:'Actrice principale',prev:500,reel:500},
+    {id:'l4',cat:'Décors & Lieux',desc:'Appartement Haussmannien',prev:600,reel:0},
+    {id:'l5',cat:'Matériel',desc:'Location caméra',prev:400,reel:350},
+    {id:'l6',cat:'Post-production',desc:'Monteur freelance',prev:1500,reel:0},
+  ]}];
+  // Demo plan de travail
+  planTravail=[
+    {id:'s1',projectId:1001,num:'1',jour:1,ie:'INT',jn:'J',decor:'Appartement de Julie',desc:'Julie découvre le message',perso:'Julie, Marc',pages:'2',dur:'20'},
+    {id:'s2',projectId:1001,num:'2',jour:1,ie:'INT',jn:'J',decor:'Appartement de Julie',desc:'Julie appelle sa sœur',perso:'Julie',pages:'1',dur:'10'},
+    {id:'s3',projectId:1001,num:'3',jour:2,ie:'EXT',jn:'J',decor:'Quai de Seine',desc:'Confrontation finale',perso:'Julie, Marc, L\'inconnu',pages:'4',dur:'40'},
+    {id:'s4',projectId:1001,num:'4',jour:2,ie:'EXT',jn:'N',decor:'Rue déserte',desc:'Fuite de Marc',perso:'Marc',pages:'1.5',dur:'15'},
+  ];
+  sv();
+}
+renderDashboard();updateStats();
+</script>
+</body>
+</html>
